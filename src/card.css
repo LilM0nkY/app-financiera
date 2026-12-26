@@ -1,0 +1,86 @@
+.creditHome {
+  margin-top: 16px;
+  padding: 14px 12px;
+  gap: 9px;
+}
+.creditHome > svg {
+  margin-left: auto;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.creditHome b + svg {
+  margin-left: 0;
+}
+.creditHome b {
+  max-width: 40%;
+}
+.plastic {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(115deg, #173954, #15314a 50%, #194768);
+  border: 1px solid #366284;
+  border-radius: 23px;
+  padding: 14px 20px 22px;
+  color: #f5fbff;
+}
+.plastic:after,
+.plastic:before {
+  content: "";
+  position: absolute;
+  width: 270px;
+  height: 270px;
+  top: -105px;
+  right: -133px;
+  border-radius: 50%;
+  border: 26px solid #83d8ff15;
+  z-index: -1;
+}
+.plastic:after {
+  top: -148px;
+  right: -117px;
+  border-color: #83d8ff1c;
+}
+.plastic div,
+.cutFields {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.plastic div {
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 32px;
+}
+.plastic a {
+  width: 44px;
+}
+.plastic strong {
+  display: block;
+  font-size: clamp(24px, 8vw, 35px);
+  letter-spacing: -1px;
+  margin: 6px 0 18px;
+  overflow-wrap: anywhere;
+}
+.plastic small {
+  color: #bfdaeb;
+}
+.plastic progress {
+  background: #102538;
+}
+.plastic progress::-webkit-progress-bar {
+  background: #102538;
+}
+.cutFields label {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+.cutFields input,
+.cutFields select {
+  height: 53px;
+}
+.plastic b {
+  overflow-wrap: anywhere;
+}

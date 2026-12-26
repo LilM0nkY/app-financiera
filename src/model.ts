@@ -1,4 +1,5 @@
 import { validateBills, type Bill } from "./bills";
+import { validateCredit, type Card } from "./credit";
 export const kinds = ["Gasto", "Ingreso", "Traspaso", "Ajuste"] as const;
 export const categories = [
   "Comida",
@@ -18,7 +19,12 @@ export type Entry = {
   category?: string;
   created: number;
 };
-export type Data = { places: Place[]; entries: Entry[]; bills: Bill[] };
+export type Data = {
+  places: Place[];
+  entries: Entry[];
+  bills: Bill[];
+  card?: Card | null;
+};
 export const today = () => {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
@@ -28,7 +34,7 @@ export const today = () => {
 export const displayDate = (s: string) => s.split("-").reverse().join("-");
 export const money = (n: number) =>
   (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("es-CL");
-export function balances({ places, entries }: Data) {
+export function balances({ places, entries, card }: Data) {
   const byPlace = new Map(places.map((p) => [p.id, 0]));
   function add(id: string, n: number) {
     const next = byPlace.get(id)! + n;
@@ -40,6 +46,8 @@ export function balances({ places, entries }: Data) {
     add(m.place, ["Gasto", "Traspaso"].includes(m.kind) ? -m.amount : m.amount);
     if (m.kind === "Traspaso") add(m.to!, m.amount);
   }
+  for (const a of Object.values(card?.changes ?? {}))
+    if (a.payment) add(a.payment.place, -a.payment.amount);
   const total = [...byPlace.values()].reduce((a, b) => a + b, 0);
   if (!Number.isSafeInteger(total)) throw Error("Total fuera de rango.");
   return { total, byPlace };
@@ -133,6 +141,7 @@ export function validate(data: Data) {
     );
   }
   validateBills(data, unique);
+  validateCredit(data, unique, categories);
   const { byPlace } = balances(data);
   check(
     places.every((p) => p.active || byPlace.get(p.id) === 0),
@@ -144,13 +153,15 @@ export function decode(raw: string): Data {
   const b = JSON.parse(raw);
   if (
     b?.app !== "mi-saldo" ||
-    ![1, 2].includes(b.version) ||
-    Object.keys(b).length !== (b.version === 1 ? 4 : 5)
+    ![1, 2, 3].includes(b.version) ||
+    Object.keys(b).length !== b.version + 3 ||
+    (b.version === 3 && !("card" in b))
   )
     throw Error("Formato o versión incompatible.");
   return validate({
     places: b.places,
     entries: b.entries,
     bills: b.version === 1 ? [] : b.bills,
+    ...(b.version === 3 ? { card: b.card } : {}),
   });
 }

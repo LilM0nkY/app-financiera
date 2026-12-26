@@ -46,6 +46,9 @@ import "@fontsource/inter/latin-700.css";
 import "./style.css";
 import { Accounts, HomeAccounts, NewBill, Details } from "./Accounts";
 import { summary, linked } from "./bills";
+import { calendar, historyRows } from "./credit";
+import { CardHome, CardPage } from "./Card";
+import { CreditCard } from "lucide-react";
 import {
   available,
   balances,
@@ -91,7 +94,7 @@ function List({
   all?: boolean;
   hidden?: boolean;
 }) {
-  const rows = [...d.entries].sort(
+  const rows = historyRows(d).sort(
     (a, b) => b.date.localeCompare(a.date) || b.created - a.created,
   );
   const name = (id: string) => d.places.find((p) => p.id === id)?.name;
@@ -110,8 +113,9 @@ function List({
     );
   return (all ? rows : rows.slice(0, 5)).map((m, i) => {
     const payment = linked(d, m.id);
-    const Icon =
-      m.kind === "Traspaso"
+    const Icon = m.url
+      ? CreditCard
+      : m.kind === "Traspaso"
         ? ArrowLeftRight
         : m.kind === "Ajuste"
           ? SlidersHorizontal
@@ -125,18 +129,22 @@ function List({
         <Link
           className="entry panel"
           to={
-            payment
-              ? "/cuentas/" + payment.bill.id + "/" + payment.index
-              : "/editar/" + m.id
+            m.url
+              ? m.url
+              : payment
+                ? "/cuentas/" + payment.bill.id + "/" + payment.index
+                : "/editar/" + m.id
           }
         >
           <span className="icon">
             <Icon size={21} />
           </span>
           <div>
-            <strong>{payment?.bill.name || m.category || m.kind}</strong>
+            <strong>
+              {m.label || payment?.bill.name || m.category || m.kind}
+            </strong>
             <small>
-              {name(m.place)}
+              {m.kind === "Compra" ? "Crédito · " + m.category : name(m.place)}
               {m.to ? " → " + name(m.to) : ""}
               {!all ? " · " + displayDate(m.date) : ""}
             </small>
@@ -145,7 +153,11 @@ function List({
             {hidden
               ? "••••"
               : (incoming ? "+" : "") +
-                money(m.kind === "Gasto" ? -m.amount : m.amount)}
+                money(
+                  m.kind === "Gasto" || m.kind === "Pago"
+                    ? -m.amount
+                    : m.amount,
+                )}
           </b>
         </Link>
       </div>
@@ -153,7 +165,7 @@ function List({
   });
 }
 function Home({ d }: { d: Data }) {
-  const accounts = summary(d.bills, today());
+  const accounts = summary(calendar(d), today());
   const { total, byPlace } = balances(d);
   const [hidden, hide] = useState(false);
   const show = (n: number) => (hidden ? "••••" : money(n));
@@ -227,6 +239,7 @@ function Home({ d }: { d: Data }) {
           Ajustar saldo
         </Link>
       </div>
+      <CardHome d={d} show={show} />
       <HomeAccounts data={accounts} show={show} />
       <div className="spread">
         <h2>Últimos movimientos</h2>
@@ -284,6 +297,13 @@ function Editor({ d }: { d: Data }) {
   return (
     <>
       <Header title={old ? "Editar movimiento" : "Agregar"} />
+      {!old && d.card && kind === "Gasto" && (
+        <Link className="text" to="/tarjeta/compra">
+          <CreditCard size={18} />
+          Compra con tarjeta de crédito
+          <ChevronRight size={16} />
+        </Link>
+      )}
       <div className="tabs">
         {kinds.map((k) => (
           <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
@@ -550,6 +570,7 @@ function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home d={d} />} />
+          <Route path="/tarjeta/:mode?/:key?" element={<CardPage d={d} />} />
           <Route path="/cuentas" element={<Accounts d={d} />} />
           <Route path="/cuentas/nueva" element={<NewBill d={d} />} />
           <Route path="/cuentas/:bill/:index" element={<Details d={d} />} />

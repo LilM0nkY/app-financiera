@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import type { Card } from "./credit";
 import { paymentFor, setPeriod, type Bill, type Due } from "./bills";
 import {
   decode,
@@ -12,9 +13,13 @@ const db = new Dexie("mi-saldo") as Dexie & {
   places: Table<Place, string>;
   entries: Table<Entry, string>;
   bills: Table<Bill, string>;
+  cards: Table<Card, string>;
 };
 db.version(1).stores({ places: "id", entries: "id,date,place" });
 db.version(2).stores({ bills: "id" });
+db.version(3).stores({ cards: "" });
+export const saveCard = (d: Data, card: Card) =>
+  change(d, () => db.cards.put(card, "main"));
 db.on("populate", () => {
   return db.places
     .bulkAdd(
@@ -31,6 +36,7 @@ export const read = () =>
     places: await db.places.toArray(),
     entries: await db.entries.toArray(),
     bills: await db.bills.toArray(),
+    card: (await db.cards.get("main")) ?? null,
   }));
 export async function change(snapshot: Data, update: () => Promise<unknown>) {
   await db.transaction("rw", db.tables, async () => {
@@ -78,7 +84,7 @@ export async function restore(d: Data, file: File) {
   }
   if (
     !confirm(
-      `Este respaldo contiene ${next.places.length} lugares, ${next.entries.length} movimientos y ${next.bills.length} ${next.bills.length === 1 ? "cuenta" : "cuentas"}. Reemplazará todos tus datos actuales, incluidos los apartados. ¿Continuar?`,
+      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Compras con tarjeta (${next.card?.purchases.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales, incluidos los apartados y la tarjeta. ¿Continuar?`,
     )
   )
     return;
@@ -86,6 +92,8 @@ export async function restore(d: Data, file: File) {
     await db.entries.clear();
     await db.places.clear();
     await db.bills.clear();
+    await db.cards.clear();
+    if (next.card) await db.cards.put(next.card, "main");
     await db.places.bulkAdd(next.places);
     await db.entries.bulkAdd(next.entries);
     await db.bills.bulkAdd(next.bills);
@@ -94,7 +102,14 @@ export async function restore(d: Data, file: File) {
 }
 export async function backup(d: Data) {
   const file = new File(
-    [JSON.stringify({ app: "mi-saldo", version: 2, ...d })],
+    [
+      JSON.stringify({
+        app: "mi-saldo",
+        version: 3,
+        ...d,
+        card: d.card ?? null,
+      }),
+    ],
     "respaldo-" + today() + ".json",
     { type: "application/json" },
   );

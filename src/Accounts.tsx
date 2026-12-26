@@ -24,8 +24,12 @@ import {
 import { deleteBill, pay, saveBill, undo } from "./db";
 import "./accounts.css";
 
+import { calendar } from "./credit";
 type Props = { d: Data };
-const path = (r: Due) => "/cuentas/" + r.bill.id + "/" + r.index;
+const path = (r: Due) =>
+  r.bill.id.startsWith("tc:")
+    ? "/tarjeta/factura/" + r.bill.id.slice(3)
+    : "/cuentas/" + r.bill.id + "/" + r.index;
 const dateLabel = (r: Due) =>
   r.payment
     ? "Pagada"
@@ -39,7 +43,13 @@ const monthTitle = (day: string) =>
     month: "long",
     year: "numeric",
   });
-function Back({ title, to = "/cuentas" }: { title: string; to?: string }) {
+export function Back({
+  title,
+  to = "/cuentas",
+}: {
+  title: string;
+  to?: string;
+}) {
   return (
     <header>
       <Link className="circle" aria-label="Volver" to={to}>
@@ -144,7 +154,7 @@ export function Accounts({ d }: Props) {
   const [tab, select] = useState("Pendientes");
   const [selectedMonth, setMonth] = useState("");
   const month = selectedMonth || today().slice(0, 7) + "-01";
-  const all = summary(d.bills, today(), month);
+  const all = summary(calendar(d), today(), month);
   const rows = all.rows.filter((r) =>
     tab === "Pagadas"
       ? r.payment
@@ -279,7 +289,7 @@ export function Accounts({ d }: Props) {
     </>
   );
 }
-function Amount({
+export function Amount({
   title,
   value,
   set,
@@ -302,7 +312,7 @@ function Amount({
     </label>
   );
 }
-function useSave() {
+export function useSave() {
   const nav = useNavigate();
   return async (fn: () => Promise<unknown>, to?: string) => {
     try {

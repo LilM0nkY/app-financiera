@@ -1,6 +1,6 @@
 # Mi saldo
 
-Etapa 2. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 3. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
 
 ## Prueba en Windows
 
@@ -44,3 +44,15 @@ Un vencimiento del día 31 pasa al último día de los meses cortos y recupera e
 El total del mes incluye las cuentas vencidas de ese mes. La cifra de atrasadas incluye todas las fechas anteriores a hoy. El disponible cuenta cada vencimiento pendiente hasta fin de mes una vez y resta también las reservas futuras. Registrar un pago crea un gasto y libera el apartado en una sola transacción. Puedes deshacerlo desde Historial para recuperar el saldo y la reserva.
 
 Para probar en Edge con la vista previa activa, ejecuta `node tests/accounts.mjs`. El perfil temporal se cierra al finalizar. Si hay una copia de la compilación anterior en .qa/v1, la prueba también verifica el cambio de versión con un saldo de prueba.
+
+## Tarjeta de crédito
+
+La versión 3 añade una tabla para una tarjeta, sus compras y los cambios por factura. Conserva los datos anteriores. Lee también respaldos de las versiones 1 y 2, que no contienen tarjeta. Al importar, los datos del archivo reemplazan todos los del dispositivo tras la confirmación.
+
+1. En Inicio abre Tarjeta de crédito. Ingresa el cupo, el día de facturación y el de pago. La app no pide el número de tarjeta ni se conecta al banco.
+2. En Registrar compra escribe el monto total, la fecha y las cuotas. También puedes entrar desde Agregar → Gasto. Se registra una sola compra por el importe total. El cupo baja y los saldos de los lugares se mantienen. Incluye los intereses en el total si corresponde.
+3. Las compras del día de cierre entran en ese cierre. El vencimiento es el primer día de pago posterior. Si falta un día en un mes corto, se usa el último día de ese mes. La distribución de cuotas asigna los pesos sobrantes a las primeras.
+4. En Facturas elige un cierre para apartar, corregir el total o registrar su pago completo. La corrección reemplaza el total de ese cierre y modifica la deuda sin alterar las compras. Para editar compras de un cierre corregido, restablece el monto calculado. Para editar las de una factura pagada, deshaz primero el pago.
+5. El pago se registra localmente. Haz el pago real por separado en tu banco. Al confirmar, baja el saldo del lugar, se libera el apartado y se recupera cupo. Puedes deshacerlo desde Historial. Mientras existan pagos, correcciones o apartados de tarjeta, se mantienen fijas las fechas de corte y pago para conservar los vínculos.
+
+Con la vista previa activa, ejecuta `node tests/credit.mjs` para probar en Edge. Si tienes la compilación anterior en .qa/v2, también verifica la actualización con una cuenta pendiente y un apartado.
