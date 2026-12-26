@@ -1,0 +1,146 @@
+export const kinds = ["Gasto", "Ingreso", "Traspaso", "Ajuste"] as const;
+export const categories = [
+  "Comida",
+  "Transporte",
+  "Cuentas",
+  "Gustos",
+  "Otros",
+];
+export type Place = { id: string; name: string; active: boolean };
+export type Entry = {
+  id: string;
+  kind: (typeof kinds)[number];
+  amount: number;
+  date: string;
+  place: string;
+  to?: string;
+  category?: string;
+  created: number;
+};
+export type Data = { places: Place[]; entries: Entry[] };
+export const today = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+};
+export const displayDate = (s: string) => s.split("-").reverse().join("-");
+export const money = (n: number) =>
+  (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("es-CL");
+export function balances({ places, entries }: Data) {
+  const byPlace = new Map(places.map((p) => [p.id, 0]));
+  function add(id: string, n: number) {
+    const next = byPlace.get(id)! + n;
+    if (!Number.isSafeInteger(next))
+      throw Error("Hay un saldo fuera de rango.");
+    byPlace.set(id, next);
+  }
+  for (const m of entries) {
+    add(m.place, ["Gasto", "Traspaso"].includes(m.kind) ? -m.amount : m.amount);
+    if (m.kind === "Traspaso") add(m.to!, m.amount);
+  }
+  const total = [...byPlace.values()].reduce((a, b) => a + b, 0);
+  if (!Number.isSafeInteger(total)) throw Error("Total fuera de rango.");
+  return { total, byPlace };
+}
+export function available(
+  total: number,
+  savings = 0,
+  bills: { pending: number; reserved: number; due: boolean }[] = [],
+) {
+  return bills.reduce(
+    (sum, b) =>
+      sum - b.reserved - (b.due ? Math.max(0, b.pending - b.reserved) : 0),
+    total - savings,
+  );
+}
+export function validate(data: Data) {
+  function check(ok: unknown, msg = "El respaldo contiene datos inválidos.") {
+    if (!ok) throw Error(msg);
+  }
+  const { places, entries } = data;
+  check(Array.isArray(places) && Array.isArray(entries));
+  const ids = new Set<string>(),
+    names = new Set<string>();
+  function unique(id: string) {
+    check(typeof id === "string" && /^[\w-]{1,80}$/.test(id) && !ids.has(id));
+    ids.add(id);
+  }
+  for (const p of places) {
+    unique(p.id);
+    check(
+      typeof p.active === "boolean" &&
+        typeof p.name === "string" &&
+        p.name.trim() &&
+        p.name.length <= 30 &&
+        Object.keys(p).length === 3,
+    );
+    const name = p.name.trim().toLowerCase();
+    check(!names.has(name), "Hay dos lugares con el mismo nombre.");
+    names.add(name);
+  }
+  check(
+    places.some((p) => p.active),
+    "Debe quedar un lugar activo.",
+  );
+  const locations = new Set(ids);
+  for (const m of entries) {
+    unique(m.id);
+    check(
+      kinds.includes(m.kind) &&
+        locations.has(m.place) &&
+        Number.isSafeInteger(m.created) &&
+        m.created >= 0,
+    );
+    check(
+      Object.keys(m).every((k) =>
+        [
+          "id",
+          "kind",
+          "date",
+          "amount",
+          "place",
+          "created",
+          "to",
+          "category",
+        ].includes(k),
+      ),
+    );
+    check(
+      Number.isSafeInteger(m.amount) &&
+        m.amount !== 0 &&
+        (m.kind === "Ajuste" || m.amount > 0),
+      "Revisa el monto. Debe ser un número entero distinto de cero.",
+    );
+    check(
+      typeof m.date === "string" &&
+        /^\d{4}-\d\d-\d\d$/.test(m.date) &&
+        Number.isFinite(Date.parse(m.date)) &&
+        new Date(m.date).toISOString().startsWith(m.date),
+      "Fecha inválida.",
+    );
+    check(
+      m.kind === "Traspaso"
+        ? locations.has(m.to!) && m.to !== m.place
+        : m.to === undefined,
+      "Elige dos lugares distintos.",
+    );
+    check(
+      ["Gasto", "Ingreso"].includes(m.kind)
+        ? categories.includes(m.category!)
+        : m.category === undefined,
+    );
+  }
+  const { byPlace } = balances(data);
+  check(
+    places.every((p) => p.active || byPlace.get(p.id) === 0),
+    "Un lugar archivado debe tener saldo cero. Reactívalo en Ajustes.",
+  );
+  return data;
+}
+export function decode(raw: string): Data {
+  const b = JSON.parse(raw);
+  if (b?.app !== "mi-saldo" || b.version !== 1 || Object.keys(b).length !== 4)
+    throw Error("Formato o versión incompatible.");
+  return validate({ places: b.places, entries: b.entries });
+}
