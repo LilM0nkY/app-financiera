@@ -25,6 +25,7 @@ import { deleteBill, pay, saveBill, undo } from "./db";
 import "./accounts.css";
 
 import { calendar } from "./credit";
+import { CalendarButton } from "./CalendarButton";
 type Props = { d: Data };
 const path = (r: Due) =>
   r.bill.id.startsWith("tc:")
@@ -485,6 +486,18 @@ function PeriodView({ d, r }: Props & { r: Due }) {
           </>
         )}
       </section>
+      {!entry && (
+        <CalendarButton
+          id={b.id + "-" + i}
+          name={
+            b.name +
+            (b.kind === "Cuotas"
+              ? " · Cuota " + (i + 1) + " de " + b.count
+              : "")
+          }
+          date={r.date}
+        />
+      )}
       {b.kind !== "Única" && (
         <div className="actions">
           {i > 0 && (

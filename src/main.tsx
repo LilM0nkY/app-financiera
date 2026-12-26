@@ -48,6 +48,8 @@ import { Accounts, HomeAccounts, NewBill, Details } from "./Accounts";
 import { summary, linked } from "./bills";
 import { calendar, historyRows } from "./credit";
 import { CardHome, CardPage } from "./Card";
+import { Goals, Report, Shortcuts } from "./Goals";
+import { savings } from "./savings";
 import { CreditCard } from "lucide-react";
 import {
   available,
@@ -113,6 +115,7 @@ function List({
     );
   return (all ? rows : rows.slice(0, 5)).map((m, i) => {
     const payment = linked(d, m.id);
+    const goal = d.goals?.find((g) => g.expense === m.id);
     const Icon = m.url
       ? CreditCard
       : m.kind === "Traspaso"
@@ -129,11 +132,13 @@ function List({
         <Link
           className="entry panel"
           to={
-            m.url
-              ? m.url
-              : payment
-                ? "/cuentas/" + payment.bill.id + "/" + payment.index
-                : "/editar/" + m.id
+            goal
+              ? "/metas/" + goal.id
+              : m.url
+                ? m.url
+                : payment
+                  ? "/cuentas/" + payment.bill.id + "/" + payment.index
+                  : "/editar/" + m.id
           }
         >
           <span className="icon">
@@ -141,7 +146,11 @@ function List({
           </span>
           <div>
             <strong>
-              {m.label || payment?.bill.name || m.category || m.kind}
+              {goal?.name ||
+                m.label ||
+                payment?.bill.name ||
+                m.category ||
+                m.kind}
             </strong>
             <small>
               {m.kind === "Compra" ? "Crédito · " + m.category : name(m.place)}
@@ -200,7 +209,8 @@ function Home({ d }: { d: Data }) {
           {show(total)}
         </strong>
         <div className="available">
-          Disponible <b>{show(available(total, 0, accounts.commitments))}</b>
+          Disponible{" "}
+          <b>{show(available(total, savings(d), accounts.commitments))}</b>
         </div>
       </section>
       <div className="spread">
@@ -240,6 +250,7 @@ function Home({ d }: { d: Data }) {
         </Link>
       </div>
       <CardHome d={d} show={show} />
+      <Shortcuts d={d} show={show} />
       <HomeAccounts data={accounts} show={show} />
       <div className="spread">
         <h2>Últimos movimientos</h2>
@@ -275,7 +286,8 @@ function Editor({ d }: { d: Data }) {
   const [amount, setAmount] = useState(old ? String(Math.abs(old.amount)) : "");
   const [negative, setNegative] = useState((old?.amount || 0) < 0);
   const nav = useNavigate();
-  if (id && (!old || linked(d, id))) return <Navigate to="/historial" />;
+  if (id && (!old || linked(d, id) || d.goals?.some((g) => g.expense === id)))
+    return <Navigate to="/historial" />;
   const transfer = kind === "Traspaso",
     adjust = kind === "Ajuste";
   const finish = () => nav(old ? "/historial" : "/", { replace: true });
@@ -570,6 +582,8 @@ function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home d={d} />} />
+          <Route path="/metas/:id?" element={<Goals d={d} />} />
+          <Route path="/resumen" element={<Report d={d} />} />
           <Route path="/tarjeta/:mode?/:key?" element={<CardPage d={d} />} />
           <Route path="/cuentas" element={<Accounts d={d} />} />
           <Route path="/cuentas/nueva" element={<NewBill d={d} />} />

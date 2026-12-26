@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { finish, type Goal } from "./savings";
 import type { Card } from "./credit";
 import { paymentFor, setPeriod, type Bill, type Due } from "./bills";
 import {
@@ -14,10 +15,31 @@ const db = new Dexie("mi-saldo") as Dexie & {
   entries: Table<Entry, string>;
   bills: Table<Bill, string>;
   cards: Table<Card, string>;
+  goals: Table<Goal, string>;
 };
 db.version(1).stores({ places: "id", entries: "id,date,place" });
 db.version(2).stores({ bills: "id" });
 db.version(3).stores({ cards: "" });
+db.version(4).stores({ goals: "id" });
+export const saveGoal = (d: Data, g: Goal) => change(d, () => db.goals.put(g));
+export const deleteGoal = (d: Data, g: Goal) =>
+  change(d, async () => {
+    if (g.expense) throw Error("Deshaz el gasto antes de borrar esta meta.");
+    await db.goals.delete(g.id);
+  });
+export const finishGoal = (d: Data, g: Goal, place: string, category: string) =>
+  change(d, async () => {
+    const { entry, goal } = finish(g, place, category, today());
+    await db.entries.add(entry);
+    await db.goals.put(goal);
+  });
+export const reopenGoal = (d: Data, g: Goal) =>
+  change(d, async () => {
+    const { expense, ...active } = g;
+    if (!expense) throw Error("Esta meta sigue activa.");
+    await db.entries.delete(expense);
+    await db.goals.put(active);
+  });
 export const saveCard = (d: Data, card: Card) =>
   change(d, () => db.cards.put(card, "main"));
 db.on("populate", () => {
@@ -37,6 +59,7 @@ export const read = () =>
     entries: await db.entries.toArray(),
     bills: await db.bills.toArray(),
     card: (await db.cards.get("main")) ?? null,
+    goals: await db.goals.toArray(),
   }));
 export async function change(snapshot: Data, update: () => Promise<unknown>) {
   await db.transaction("rw", db.tables, async () => {
@@ -84,7 +107,7 @@ export async function restore(d: Data, file: File) {
   }
   if (
     !confirm(
-      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Compras con tarjeta (${next.card?.purchases.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales, incluidos los apartados y la tarjeta. ¿Continuar?`,
+      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Compras con tarjeta (${next.card?.purchases.length ?? 0}) · Metas (${next.goals?.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales. ¿Continuar?`,
     )
   )
     return;
@@ -93,6 +116,8 @@ export async function restore(d: Data, file: File) {
     await db.places.clear();
     await db.bills.clear();
     await db.cards.clear();
+    await db.goals.clear();
+    await db.goals.bulkAdd(next.goals ?? []);
     if (next.card) await db.cards.put(next.card, "main");
     await db.places.bulkAdd(next.places);
     await db.entries.bulkAdd(next.entries);
@@ -105,9 +130,10 @@ export async function backup(d: Data) {
     [
       JSON.stringify({
         app: "mi-saldo",
-        version: 3,
+        version: 4,
         ...d,
         card: d.card ?? null,
+        goals: d.goals ?? [],
       }),
     ],
     "respaldo-" + today() + ".json",

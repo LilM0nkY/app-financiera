@@ -1,6 +1,6 @@
 # Mi saldo
 
-Etapa 3. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 4. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
 
 ## Prueba en Windows
 
@@ -56,3 +56,15 @@ La versión 3 añade una tabla para una tarjeta, sus compras y los cambios por f
 5. El pago se registra localmente. Haz el pago real por separado en tu banco. Al confirmar, baja el saldo del lugar, se libera el apartado y se recupera cupo. Puedes deshacerlo desde Historial. Mientras existan pagos, correcciones o apartados de tarjeta, se mantienen fijas las fechas de corte y pago para conservar los vínculos.
 
 Con la vista previa activa, ejecuta `node tests/credit.mjs` para probar en Edge. Si tienes la compilación anterior en .qa/v2, también verifica la actualización con una cuenta pendiente y un apartado.
+
+## Metas, resumen y calendario
+
+La versión 4 añade metas y lee respaldos de las cuatro versiones. Importar una copia anterior reemplaza también las metas actuales. Guarda un respaldo actualizado antes de importar.
+
+- En Inicio → Metas de ahorro crea una meta con monto y fecha opcional. La sugerencia divide el faltante entre los meses que quedan, incluido el mes actual y el mes de la fecha objetivo. Se redondea hacia arriba. Los abonos reducen el disponible y los retiros lo aumentan sin mover dinero entre lugares.
+- Al llegar al 100 %, marca la meta como cumplida cuando efectivamente gastes el dinero. Elige el lugar y la categoría. El registro del gasto y la liberación del ahorro ocurren juntos. Deshacer cumplimiento elimina ese gasto y vuelve a reservar el dinero.
+- En Resumen mensual usa las flechas para cambiar de mes y toca el mes para volver al actual. Cada categoría se despliega para mostrar sus gastos. Las compras con tarjeta cuentan completas en la fecha de compra. Se excluyen pagos de tarjeta, ajustes, traspasos, apartados y movimientos internos de ahorro. El balance del mes es la diferencia entre ingresos y gastos.
+- Desde un vencimiento pendiente o una factura toca Agregar al calendario. El archivo .ics lleva el nombre del pago sin su monto. Define un evento a las 09:00 del vencimiento y una alerta un día antes. Importa el evento, confirma el aviso y revisa la hora si ya pasó. Cada cuota o mensualidad se agrega por separado. Si cambias o cancelas el vencimiento, edita también el evento en Calendario. La app no envía notificaciones ni modifica los eventos importados.
+- Si iOS no ofrece la opción de añadir el evento al abrir el archivo, Apple documenta la importación de adjuntos .ics desde Mail en https://support.apple.com/es-cl/guide/iphone/ipha0d932e96/ios. El calendario elegido puede sincronizar el evento con otros dispositivos.
+
+Para probar en Edge usa `node tests/goals.mjs` con la vista previa activa. Si existe una compilación anterior en .qa/v3, la prueba también verifica la migración desde la etapa 3.

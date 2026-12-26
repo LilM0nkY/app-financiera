@@ -1,5 +1,6 @@
 import { validateBills, type Bill } from "./bills";
 import { validateCredit, type Card } from "./credit";
+import { validateGoals, type Goal } from "./savings";
 export const kinds = ["Gasto", "Ingreso", "Traspaso", "Ajuste"] as const;
 export const categories = [
   "Comida",
@@ -24,6 +25,7 @@ export type Data = {
   entries: Entry[];
   bills: Bill[];
   card?: Card | null;
+  goals?: Goal[];
 };
 export const today = () => {
   const d = new Date();
@@ -142,6 +144,7 @@ export function validate(data: Data) {
   }
   validateBills(data, unique);
   validateCredit(data, unique, categories);
+  validateGoals(data, unique);
   const { byPlace } = balances(data);
   check(
     places.every((p) => p.active || byPlace.get(p.id) === 0),
@@ -153,15 +156,17 @@ export function decode(raw: string): Data {
   const b = JSON.parse(raw);
   if (
     b?.app !== "mi-saldo" ||
-    ![1, 2, 3].includes(b.version) ||
+    ![1, 2, 3, 4].includes(b.version) ||
     Object.keys(b).length !== b.version + 3 ||
-    (b.version === 3 && !("card" in b))
+    (b.version >= 3 && !("card" in b)) ||
+    (b.version === 4 && !Array.isArray(b.goals))
   )
     throw Error("Formato o versión incompatible.");
   return validate({
     places: b.places,
     entries: b.entries,
     bills: b.version === 1 ? [] : b.bills,
-    ...(b.version === 3 ? { card: b.card } : {}),
+    ...(b.version >= 3 ? { card: b.card } : {}),
+    ...(b.version === 4 ? { goals: b.goals } : {}),
   });
 }

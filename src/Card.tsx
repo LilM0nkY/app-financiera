@@ -32,6 +32,7 @@ import {
 import { saveCard } from "./db";
 import { monthNumber } from "./bills";
 import "./card.css";
+import { CalendarButton } from "./CalendarButton";
 type Props = { d: Data };
 type WithCard = Props & { c: Card };
 const root = "/tarjeta";
@@ -622,6 +623,13 @@ function Invoice({ d, c, s }: WithCard & { s: Statement }) {
             </button>
           )}
         </>
+      )}
+      {!s.payment && s.amount > 0 && (
+        <CalendarButton
+          id={"tarjeta-" + s.close}
+          name="tarjeta de crédito"
+          date={s.due}
+        />
       )}
       <h2>Detalle de la factura</h2>
       {s.lines.map((l) => (

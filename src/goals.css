@@ -1,0 +1,148 @@
+.shortcuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.shortcuts a {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  justify-items: start;
+  padding: 15px 13px;
+  min-width: 0;
+  letter-spacing: -0.3px;
+  font-size: clamp(12px, 3.55vw, 15px);
+}
+.shortcuts svg,
+.goalHero svg,
+.balanceMonth svg {
+  color: var(--accent);
+}
+.shortcuts a:first-child svg {
+  color: #86efac;
+}
+.shortcuts small {
+  font-size: 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.shortcuts svg {
+  margin-bottom: 6px;
+}
+.shortcuts small:first-letter {
+  text-transform: uppercase;
+}
+.month button:nth-child(2) {
+  text-transform: none;
+  display: block;
+}
+.month button:nth-child(2)::first-letter {
+  text-transform: uppercase;
+}
+.goalHero {
+  background: linear-gradient(130deg, #163334, #192329 80%);
+}
+.goalHero svg {
+  color: #86efac;
+  float: right;
+}
+.goalHero small {
+  color: #c1d2d0;
+}
+.goalItem {
+  display: block;
+  padding: 19px;
+  margin: 12px 0;
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.goalItem strong {
+  font-size: 17px;
+  letter-spacing: -0.45px;
+}
+.goalItem .billhead {
+  gap: 12px;
+}
+.goalItem .billhead b {
+  flex-shrink: 0;
+}
+.goalItem .hint {
+  margin-top: 12px;
+}
+.goalMove,
+.breakdown {
+  font-size: 14px;
+}
+.actions button {
+  flex: 1;
+  border: 1px solid var(--border);
+}
+.calendarAction {
+  margin: 10px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  padding: 0 14px 12px;
+  text-align: center;
+}
+.calendarAction small {
+  display: block;
+  font-size: 12px;
+  margin: 0;
+}
+.calendarAction button.wide {
+  margin: 1px 0;
+}
+.balanceMonth > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  margin-top: 18px;
+}
+.balanceMonth > div small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.balanceMonth > div > div:first-child svg {
+  color: #86efac;
+}
+details.breakdown {
+  border: 0;
+  padding: 0 16px;
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+.breakdown summary {
+  display: grid;
+  grid-template-columns: 1fr auto 16px;
+  gap: 10px;
+  color: inherit;
+  padding: 16px 0;
+  font-weight: 500;
+}
+.breakdown summary progress {
+  grid-column: 1/-1;
+  margin: 2px 0;
+  height: 5px;
+}
+.breakdown[open] summary svg {
+  transform: rotate(180deg);
+}
+.breakdown .billhead {
+  border-top: 1px solid var(--border);
+  gap: 10px;
+  padding: 13px 0;
+}
+.breakdown .billhead b {
+  max-width: 45%;
+}
+.breakdown .billhead small {
+  font-size: 12px;
+  margin: 3px 0 0;
+}
