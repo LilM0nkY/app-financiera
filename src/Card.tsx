@@ -33,6 +33,7 @@ import { saveCard } from "./db";
 import { monthNumber } from "./bills";
 import "./card.css";
 import { CalendarButton } from "./CalendarButton";
+import { CategoryOptions, ExtraFields } from "./Personalize";
 type Props = { d: Data };
 type WithCard = Props & { c: Card };
 const root = "/tarjeta";
@@ -69,10 +70,18 @@ export function CardPage({ d }: Props) {
   const { mode, key } = useParams();
   const c = d.card;
   if (!c || mode === "ajustes") return <Setup d={d} />;
-  if (mode === "compra") {
+  if (mode === "compra" || mode === "duplicar") {
     const item = c.purchases.find((p) => p.id === key);
     if (key && !item) return <Navigate replace to={root} />;
-    return <Buy key={key ?? "new"} d={d} c={c} old={item} />;
+    return (
+      <Buy
+        key={mode + key}
+        d={d}
+        c={c}
+        old={mode === "compra" ? item : undefined}
+        seed={item}
+      />
+    );
   }
   if (mode === "factura") {
     const s = statements(c).find((s) => s.close === key);
@@ -320,13 +329,20 @@ function DateField({
     </label>
   );
 }
-function Buy({ d, c, old }: WithCard & { old?: Purchase }) {
+function Buy({
+  d,
+  c,
+  old,
+  seed,
+}: WithCard & { old?: Purchase; seed?: Purchase }) {
   const navigate = useNavigate();
-  const [name, rename] = useState(old?.name ?? "");
-  const [amount, set] = useState(old?.amount ?? 0);
-  const [count, change] = useState(String(old?.count ?? 1));
+  const [description, setDescription] = useState(seed?.description ?? "");
+  const [favorite, toggle] = useState(!!old?.favorite);
+  const [name, rename] = useState(seed?.name ?? "");
+  const [amount, set] = useState(seed?.amount ?? 0);
+  const [count, change] = useState(String(seed?.count ?? 1));
   const [date, setDate] = useState(old?.date ?? today());
-  const [category, choose] = useState(old?.category ?? categories[0]);
+  const [category, choose] = useState(seed?.category ?? categories[0]);
   const save = useSave();
   const valid =
     Number.isInteger(+count) &&
@@ -338,7 +354,16 @@ function Buy({ d, c, old }: WithCard & { old?: Purchase }) {
   const first = valid ? cycle(date, c) : null;
   return (
     <>
-      <Back title={old ? "Editar compra" : "Compra con tarjeta"} to={root} />
+      <Back
+        title={
+          old
+            ? "Editar compra"
+            : seed
+              ? "Duplicar compra"
+              : "Compra con tarjeta"
+        }
+        to={root}
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -351,8 +376,23 @@ function Buy({ d, c, old }: WithCard & { old?: Purchase }) {
               name: name.trim(),
               date,
               category,
+              ...(description.trim()
+                ? { description: description.trim() }
+                : {}),
+              ...(favorite ? { favorite: true } : {}),
             };
-            const updated = replacePurchase(c, p.id, p);
+            const updated =
+              old &&
+              old.amount === amount &&
+              old.count === p.count &&
+              old.date === date
+                ? {
+                    ...c,
+                    purchases: c.purchases.map((item) =>
+                      item.id === p.id ? p : item,
+                    ),
+                  }
+                : replacePurchase(c, p.id, p);
             if (
               creditTotals(updated).free < 0 &&
               !confirm("La deuda superará tu cupo. ¿Registrar de todas formas?")
@@ -378,9 +418,7 @@ function Buy({ d, c, old }: WithCard & { old?: Purchase }) {
           <label>
             Categoría
             <select value={category} onChange={(e) => choose(e.target.value)}>
-              {categories.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
+              <CategoryOptions d={d} selected={category} />
             </select>
           </label>
           <label>
@@ -397,6 +435,13 @@ function Buy({ d, c, old }: WithCard & { old?: Purchase }) {
           </label>
         </div>
         <DateField title="Fecha de compra" date={date} set={setDate} />
+        <ExtraFields
+          description={description}
+          setDescription={setDescription}
+          favorite={favorite}
+          toggle={toggle}
+          copy={old ? "/tarjeta/duplicar/" + old.id : undefined}
+        />
         {first && (
           <section className="panel reserve">
             <b>Primer pago · {money(Math.ceil(amount / +count))}</b>

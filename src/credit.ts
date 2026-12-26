@@ -1,6 +1,7 @@
 import { dueDate, type Bill } from "./bills";
 import type { Data, Entry } from "./model";
-export type Purchase = {
+import { validExtras, type Extras } from "./personal";
+export type Purchase = Extras & {
   id: string;
   name: string;
   category: string;
@@ -218,7 +219,20 @@ export function validateCredit(
   for (const p of c.purchases) {
     unique(p.id);
     check(
-      Object.keys(p).length === 7 &&
+      Object.keys(p).every((key) =>
+        [
+          "id",
+          "name",
+          "category",
+          "date",
+          "amount",
+          "count",
+          "created",
+          "favorite",
+          "description",
+        ].includes(key),
+      ) &&
+        validExtras(p) &&
         typeof p.name === "string" &&
         p.name.trim() &&
         p.name.length <= 50 &&

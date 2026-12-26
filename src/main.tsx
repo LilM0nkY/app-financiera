@@ -27,9 +27,7 @@ import {
   ArrowLeftRight,
   SlidersHorizontal,
   ReceiptText,
-  Utensils,
-  Bus,
-  Heart,
+  Star,
   Shapes,
   Trash2,
   Download,
@@ -46,7 +44,18 @@ import "@fontsource/inter/latin-700.css";
 import "./style.css";
 import { Accounts, HomeAccounts, NewBill, Details } from "./Accounts";
 import { summary, linked } from "./bills";
-import { calendar, historyRows } from "./credit";
+import { calendar } from "./credit";
+import {
+  Badge,
+  CategoryOptions,
+  Categories,
+  CategoryLink,
+  FiltersPanel,
+  BackupNotice,
+  QuickAdd,
+  ExtraFields,
+} from "./Personalize";
+import { categoryFor, draft, emptyFilters, filterRows } from "./personal";
 import { CardHome, CardPage } from "./Card";
 import { Goals, Report, Shortcuts } from "./Goals";
 import { savings } from "./savings";
@@ -96,9 +105,18 @@ function List({
   all?: boolean;
   hidden?: boolean;
 }) {
-  const rows = historyRows(d).sort(
-    (a, b) => b.date.localeCompare(a.date) || b.created - a.created,
+  const [filters, setFilters] = useState(emptyFilters);
+  const rows = filterRows(d, filters);
+  const search = all && (
+    <FiltersPanel d={d} f={filters} set={setFilters} count={rows.length} />
   );
+  if (!rows.length && Object.values(filters).some(Boolean))
+    return (
+      <>
+        {search}
+        <p className="emptybill">No hay movimientos que coincidan.</p>
+      </>
+    );
   const name = (id: string) => d.places.find((p) => p.id === id)?.name;
   if (!rows.length)
     return (
@@ -113,65 +131,87 @@ function List({
         <ChevronRight size={18} />
       </Link>
     );
-  return (all ? rows : rows.slice(0, 5)).map((m, i) => {
-    const payment = linked(d, m.id);
-    const goal = d.goals?.find((g) => g.expense === m.id);
-    const Icon = m.url
-      ? CreditCard
-      : m.kind === "Traspaso"
-        ? ArrowLeftRight
-        : m.kind === "Ajuste"
-          ? SlidersHorizontal
-          : [Utensils, Bus, ReceiptText, Heart, Shapes][
-              categories.indexOf(m.category!)
-            ];
-    const incoming = m.kind === "Ingreso";
-    return (
-      <div key={m.id}>
-        {all && rows[i - 1]?.date !== m.date && <h2>{displayDate(m.date)}</h2>}
-        <Link
-          className="entry panel"
-          to={
-            goal
-              ? "/metas/" + goal.id
-              : m.url
-                ? m.url
-                : payment
-                  ? "/cuentas/" + payment.bill.id + "/" + payment.index
-                  : "/editar/" + m.id
-          }
-        >
-          <span className="icon">
-            <Icon size={21} />
-          </span>
-          <div>
-            <strong>
-              {goal?.name ||
-                m.label ||
-                payment?.bill.name ||
-                m.category ||
-                m.kind}
-            </strong>
-            <small>
-              {m.kind === "Compra" ? "Crédito · " + m.category : name(m.place)}
-              {m.to ? " → " + name(m.to) : ""}
-              {!all ? " · " + displayDate(m.date) : ""}
-            </small>
+  return (
+    <>
+      {search}
+      {(all ? rows : rows.slice(0, 5)).map((m, i) => {
+        const category = categoryFor(d, m.category);
+        const payment = linked(d, m.id);
+        const goal = d.goals?.find((g) => g.expense === m.id);
+        const Icon = m.url
+          ? CreditCard
+          : m.kind === "Traspaso"
+            ? ArrowLeftRight
+            : m.kind === "Ajuste"
+              ? SlidersHorizontal
+              : Shapes;
+        const incoming = m.kind === "Ingreso";
+        return (
+          <div key={m.id}>
+            {all && rows[i - 1]?.date !== m.date && (
+              <h2>{displayDate(m.date)}</h2>
+            )}
+            <Link
+              className="entry panel"
+              to={
+                goal
+                  ? "/metas/" + goal.id
+                  : m.url
+                    ? m.url
+                    : payment
+                      ? "/cuentas/" + payment.bill.id + "/" + payment.index
+                      : "/editar/" + m.id
+              }
+            >
+              {category ? (
+                <Badge c={category} />
+              ) : (
+                <span className="icon">
+                  <Icon size={21} />
+                </span>
+              )}
+              <div>
+                <strong>
+                  {m.favorite && (
+                    <Star
+                      size={13}
+                      className="favoriteStar"
+                      fill="currentColor"
+                    />
+                  )}
+                  {m.description ||
+                    goal?.name ||
+                    m.label ||
+                    payment?.bill.name ||
+                    category?.name ||
+                    m.kind}
+                </strong>
+                <small>
+                  {m.kind === "Compra"
+                    ? "Crédito · " + category?.name
+                    : (m.description
+                        ? (category?.name || m.kind) + " · "
+                        : "") + name(m.place)}
+                  {m.to ? " → " + name(m.to) : ""}
+                  {!all ? " · " + displayDate(m.date) : ""}
+                </small>
+              </div>
+              <b className={incoming ? "green" : ""}>
+                {hidden
+                  ? "••••"
+                  : (incoming ? "+" : "") +
+                    money(
+                      m.kind === "Gasto" || m.kind === "Pago"
+                        ? -m.amount
+                        : m.amount,
+                    )}
+              </b>
+            </Link>
           </div>
-          <b className={incoming ? "green" : ""}>
-            {hidden
-              ? "••••"
-              : (incoming ? "+" : "") +
-                money(
-                  m.kind === "Gasto" || m.kind === "Pago"
-                    ? -m.amount
-                    : m.amount,
-                )}
-          </b>
-        </Link>
-      </div>
-    );
-  });
+        );
+      })}
+    </>
+  );
 }
 function Home({ d }: { d: Data }) {
   const accounts = summary(calendar(d), today());
@@ -213,6 +253,7 @@ function Home({ d }: { d: Data }) {
           <b>{show(available(total, savings(d), accounts.commitments))}</b>
         </div>
       </section>
+      <BackupNotice d={d} />
       <div className="spread">
         <h2>Por lugar</h2>
         <Link className="text" to="/ajustes">
@@ -263,29 +304,56 @@ function Home({ d }: { d: Data }) {
   );
 }
 function Editor({ d }: { d: Data }) {
+  const { pathname } = useLocation();
+  return <EntryForm key={pathname} d={d} />;
+}
+function EntryForm({ d }: { d: Data }) {
   const { id, mode, location } = useParams();
+  const { source } = useParams();
   const old = d.entries.find((e) => e.id === id);
+  const seed = old ?? (source ? draft(d, source, today()) : undefined);
+  const [description, setDescription] = useState(seed?.description ?? "");
+  const [favorite, toggle] = useState(!!old?.favorite);
   const options = d.places.filter(
     (p) => p.active || p.id === old?.place || p.id === old?.to,
   );
   const [kind, setKind] = useState<Entry["kind"]>(
-    old?.kind ||
+    seed?.kind ||
       (mode === "ajuste"
         ? "Ajuste"
         : mode === "traspaso"
           ? "Traspaso"
           : "Gasto"),
   );
-  const [place, setPlace] = useState(old?.place || location || options[0].id);
-  const [to, setTo] = useState(old?.to || "");
+  const [place, setPlace] = useState(seed?.place || location || options[0].id);
+  const [to, setTo] = useState(seed?.to || "");
   const dest =
     options.find((p) => p.id === to && p.id !== place) ||
     options.find((p) => p.id !== place);
-  const [category, setCat] = useState(old?.category || categories[0]);
+  const [category, setCat] = useState(seed?.category || categories[0]);
   const [date, setDate] = useState(old?.date || today());
-  const [amount, setAmount] = useState(old ? String(Math.abs(old.amount)) : "");
-  const [negative, setNegative] = useState((old?.amount || 0) < 0);
+  const [amount, setAmount] = useState(
+    seed ? String(Math.abs(seed.amount)) : "",
+  );
+  const [negative, setNegative] = useState((seed?.amount || 0) < 0);
   const nav = useNavigate();
+  if (source && !seed) return <Navigate to="/historial" replace />;
+  if (
+    source &&
+    seed &&
+    [seed.place, seed.to].some((k) => k && !options.some((p) => p.id === k))
+  )
+    return (
+      <>
+        <Header title="Duplicar" />
+        <p>
+          Reactiva los lugares archivados antes de duplicar este movimiento.
+        </p>
+        <Link className="primary" to="/ajustes">
+          Abrir Ajustes
+        </Link>
+      </>
+    );
   if (id && (!old || linked(d, id) || d.goals?.some((g) => g.expense === id)))
     return <Navigate to="/historial" />;
   const transfer = kind === "Traspaso",
@@ -299,6 +367,8 @@ function Editor({ d }: { d: Data }) {
         kind,
         place,
         date,
+        ...(description.trim() ? { description: description.trim() } : {}),
+        ...(favorite ? { favorite: true } : {}),
         amount: Number(amount) * (adjust && negative ? -1 : 1),
         ...(transfer ? { to: dest?.id } : adjust ? {} : { category }),
       };
@@ -308,7 +378,12 @@ function Editor({ d }: { d: Data }) {
   }
   return (
     <>
-      <Header title={old ? "Editar movimiento" : "Agregar"} />
+      <Header
+        title={
+          old ? "Editar movimiento" : source ? "Duplicar movimiento" : "Agregar"
+        }
+      />
+      {!old && !source && !mode && <QuickAdd d={d} />}
       {!old && d.card && kind === "Gasto" && (
         <Link className="text" to="/tarjeta/compra">
           <CreditCard size={18} />
@@ -324,6 +399,7 @@ function Editor({ d }: { d: Data }) {
         ))}
       </div>
       <form
+        className="moneyForm"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -371,9 +447,7 @@ function Editor({ d }: { d: Data }) {
             <label>
               Categoría
               <select value={category} onChange={(e) => setCat(e.target.value)}>
-                {categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
+                <CategoryOptions d={d} selected={category} />
               </select>
             </label>
           )
@@ -419,6 +493,13 @@ function Editor({ d }: { d: Data }) {
             />
           </span>
         </label>
+        <ExtraFields
+          description={description}
+          setDescription={setDescription}
+          favorite={favorite}
+          toggle={toggle}
+          copy={old ? "/duplicar/" + old.id : undefined}
+        />
         <button
           className="primary"
           disabled={!Number(amount) || (transfer && !dest)}
@@ -515,6 +596,7 @@ function SettingsPage({ d }: { d: Data }) {
   return (
     <>
       <Header title="Ajustes" />
+      <CategoryLink />
       <h2>Lugares</h2>
       {d.places.map((p) => (
         <PlaceRow key={p.id + p.name} p={p} d={d} />
@@ -522,6 +604,7 @@ function SettingsPage({ d }: { d: Data }) {
       <PlaceRow p={{ id: "", name: "", active: true }} d={d} />
       <p>Puedes archivar lugares con saldo cero. Su historial se conserva.</p>
       <h2>Respaldo</h2>
+      <BackupNotice d={d} settings />
       <p>
         Los datos quedan en este navegador. Guarda una copia antes de cambiar de
         dispositivo o borrar la app. El archivo JSON contiene tus datos sin
@@ -593,6 +676,8 @@ function App() {
             element={<Editor key="new" d={d} />}
           />
           <Route path="/editar/:id" element={<Editor key="edit" d={d} />} />
+          <Route path="/duplicar/:source" element={<Editor d={d} />} />
+          <Route path="/categorias" element={<Categories d={d} />} />
           <Route
             path="/historial"
             element={

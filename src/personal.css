@@ -1,0 +1,235 @@
+.categoryPreview,
+.backupNotice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 12px 14px;
+  gap: 13px;
+  border-radius: 17px;
+  margin: 9px 0;
+  min-height: 60px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.categoryPreview > .icon,
+.categoryPreview > svg,
+.backupNotice > svg {
+  flex-shrink: 0;
+}
+.categoryPreview > svg:last-child,
+.backupNotice > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.categoryPreview > span {
+  min-width: 0;
+}
+.palette,
+.iconPicker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.palette {
+  grid-template-columns: repeat(4, 1fr);
+}
+.palette button,
+.iconPicker button {
+  border: 1px solid transparent;
+  background: var(--card);
+  border-radius: 14px;
+}
+.palette button[aria-pressed="true"],
+.iconPicker button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #7dd3fc12;
+}
+.palette span {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  color: #102538;
+  display: grid;
+  place-items: center;
+}
+.extraActions {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+}
+.extraActions button,
+.extraActions a {
+  flex: 1;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  gap: 7px;
+  min-height: 44px;
+}
+.extraActions button[aria-pressed="true"] {
+  background: #fcd68a16;
+  border-color: #fcd68a66;
+  color: #fcd68a;
+}
+.extraActions button[aria-expanded="true"] {
+  color: var(--accent);
+  background: #7dd3fc14;
+  border-color: #7dd3fc66;
+}
+.favoriteStar {
+  margin-right: 5px;
+  color: #fcd68a;
+}
+.quickAdd > div {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin-bottom: 14px;
+  padding-bottom: 4px;
+}
+.quickAdd a {
+  flex: none;
+  justify-content: flex-start;
+  padding: 12px 15px;
+  font-size: 13px;
+  max-width: 230px;
+}
+.quickAdd svg {
+  color: #fcd68a;
+  flex-shrink: 0;
+}
+.quickAdd a > div {
+  min-width: 0;
+}
+.quickAdd span {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.quickAdd small {
+  font-size: 12px;
+}
+.searchBox {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  padding: 0 15px;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.searchBox:focus-within {
+  border-color: var(--accent);
+}
+.searchBox input {
+  margin: 0;
+  border: none;
+  padding: 14px 0;
+  color: #f5f5f4;
+  outline: none;
+}
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 16px;
+  gap: 15px 10px;
+}
+.filterGrid label,
+.filterGrid button {
+  margin: 0;
+}
+.filterGrid label {
+  font-size: 13px;
+}
+.filterGrid input,
+.filterGrid select,
+.filterGrid .date {
+  background: #101014;
+  padding: 12px 8px;
+  min-height: 46px;
+}
+.filterGrid .date {
+  font-size: 14px;
+}
+.filterGrid .full {
+  grid-column: 1/-1;
+}
+.backupStatus {
+  margin-top: 10px;
+}
+.backupStatus label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  margin: 6px 0;
+}
+.backupStatus input {
+  padding: 0;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+.backupNotice {
+  background: #132632;
+  border: 1px solid #214058;
+  color: var(--accent);
+  margin-top: 14px;
+}
+.backupNotice small {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.reportLabel {
+  padding-left: 9px;
+  border-left: 3px solid;
+}
+.moneyForm label {
+  margin: 12px 0;
+}
+.moneyForm .amount {
+  margin: 14px 0;
+}
+.moneyForm .amount input {
+  margin-top: 0;
+}
+.moneyForm label:not(.amount) input,
+.moneyForm select,
+.moneyForm .date {
+  min-height: 46px;
+  padding-block: 11px;
+  margin-top: 5px;
+}
+.moneyForm label .date input[type="date"] {
+  margin: 0;
+}
+.moneyForm .primary {
+  margin-top: 0;
+}
+.moneyForm .extraActions {
+  margin-bottom: 10px;
+}
+.moneyForm .primary,
+.extraActions button,
+.extraActions a,
+.quickAdd a {
+  scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+.entry > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 350px) {
+  .iconPicker {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .filterGrid {
+    padding: 12px;
+  }
+  .filterGrid .date {
+    font-size: 13px;
+  }
+}

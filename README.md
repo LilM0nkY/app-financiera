@@ -1,6 +1,6 @@
 # Mi saldo
 
-Etapa 4. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 5. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
 
 ## Prueba en Windows
 
@@ -68,3 +68,13 @@ La versión 4 añade metas y lee respaldos de las cuatro versiones. Importar una
 - Si iOS no ofrece la opción de añadir el evento al abrir el archivo, Apple documenta la importación de adjuntos .ics desde Mail en https://support.apple.com/es-cl/guide/iphone/ipha0d932e96/ios. El calendario elegido puede sincronizar el evento con otros dispositivos.
 
 Para probar en Edge usa `node tests/goals.mjs` con la vista previa activa. Si existe una compilación anterior en .qa/v3, la prueba también verifica la migración desde la etapa 3.
+
+## Personalización y control
+
+- En Ajustes → Categorías puedes crear categorías con nombre, color e icono. Toca una existente para editarla. El cambio de nombre se refleja en todo el historial y en el resumen. Archivar una categoría personalizada la oculta al crear registros nuevos y conserva sus movimientos. Las cinco categorías originales se pueden personalizar y permanecen activas.
+- Al agregar o editar un movimiento manual o una compra con tarjeta puedes escribir una descripción y marcar Favorito. Guarda para conservar los cambios. En Agregar, toca un favorito para preparar una copia con la fecha actual. Desde Historial, abre el movimiento y toca Duplicar para copiar el registro guardado. Revisa los datos antes de guardar. La copia se crea sin estrella. Los pagos vinculados a cuentas, facturas o metas se gestionan desde su detalle para evitar gastos duplicados.
+- En Historial busca por descripción, comercio, categoría, lugar, fecha o monto. Combina filtros de tipo, categoría, lugar, rango de fechas, montos y favoritos. Los rangos incluyen sus extremos. Los filtros de lugar buscan ambos lados de los traspasos. El filtro de monto usa el valor absoluto.
+- Después de siete días sin exportar aparece un aviso en Inicio. El primer plazo comienza al instalar o actualizar a esta versión. Puedes desactivarlo en Ajustes. La fecha corresponde a la exportación o al inicio de la descarga. Comprueba que el archivo esté guardado en Archivos. La app no realiza copias automáticas ni envía notificaciones.
+- La versión 5 de IndexedDB añade una tabla de preferencias. La importación acepta respaldos de las versiones 1 a 5. Importar sustituye todos los datos y las preferencias después de confirmar. Exporta una copia actual antes de importar una anterior.
+
+Para comprobar la etapa en Edge, usa `node tests/personal.mjs` con la vista previa en ejecución. Si existe una compilación de la etapa anterior en .qa/v4, la prueba verifica también la actualización con datos ficticios.

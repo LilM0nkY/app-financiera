@@ -16,7 +16,6 @@ import {
   money,
   displayDate,
   balances,
-  categories,
   available,
   type Data,
 } from "./model";
@@ -26,6 +25,8 @@ import { calendar } from "./credit";
 import { saveGoal, deleteGoal, finishGoal, reopenGoal } from "./db";
 import { Back, Amount, useSave } from "./Accounts";
 import "./goals.css";
+import { CategoryOptions } from "./Personalize";
+import { categoryFor } from "./personal";
 type Props = { d: Data };
 const root = "/metas";
 const path = (g: Goal) => root + "/" + g.id;
@@ -241,8 +242,8 @@ function Detail({ d, g }: Props & { g: Goal }) {
         <>
           <p>
             Gasto de {money(entry.amount)} registrado el{" "}
-            {displayDate(entry.date)} en {entry.category} desde{" "}
-            {d.places.find((p) => p.id === entry.place)?.name}.
+            {displayDate(entry.date)} en {categoryFor(d, entry.category)?.name}{" "}
+            desde {d.places.find((p) => p.id === entry.place)?.name}.
           </p>
           <button
             className="danger"
@@ -278,9 +279,7 @@ function Detail({ d, g }: Props & { g: Goal }) {
                   value={category}
                   onChange={(e) => setCat(e.target.value)}
                 >
-                  {categories.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
+                  <CategoryOptions d={d} />
                 </select>
               </label>
               <p>
@@ -454,7 +453,12 @@ export function Report({ d }: Props) {
       {groups.map((group) => (
         <details key={date + group.category} className="panel breakdown">
           <summary>
-            <span>{group.category}</span>
+            <span
+              className="reportLabel"
+              style={{ borderColor: categoryFor(d, group.category)?.color }}
+            >
+              {categoryFor(d, group.category)?.name}
+            </span>
             <b>{money(group.amount)}</b>
             <ChevronDown size={16} />
             <progress value={group.amount} max={expenses} />
@@ -462,10 +466,11 @@ export function Report({ d }: Props) {
           {group.items.map((m) => (
             <div className="billhead" key={m.id}>
               <div>
-                {m.label ||
+                {m.description ||
+                  m.label ||
                   linked(d, m.id)?.bill.name ||
                   d.goals?.find((g) => g.expense === m.id)?.name ||
-                  m.category}
+                  categoryFor(d, m.category)?.name}
                 <small>
                   {displayDate(m.date)} ·{" "}
                   {m.kind === "Compra"

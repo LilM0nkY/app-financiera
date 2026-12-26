@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { initialPreferences, type Preferences } from "./personal";
 import { finish, type Goal } from "./savings";
 import type { Card } from "./credit";
 import { paymentFor, setPeriod, type Bill, type Due } from "./bills";
@@ -16,11 +17,19 @@ const db = new Dexie("mi-saldo") as Dexie & {
   bills: Table<Bill, string>;
   cards: Table<Card, string>;
   goals: Table<Goal, string>;
+  preferences: Table<Preferences, string>;
 };
 db.version(1).stores({ places: "id", entries: "id,date,place" });
 db.version(2).stores({ bills: "id" });
 db.version(3).stores({ cards: "" });
 db.version(4).stores({ goals: "id" });
+db.version(5)
+  .stores({ preferences: "" })
+  .upgrade(async (tx) => {
+    await tx.table("preferences").put(initialPreferences(today()), "main");
+  });
+export const savePreferences = (d: Data, p: Preferences) =>
+  change(d, () => db.preferences.put(p, "main"));
 export const saveGoal = (d: Data, g: Goal) => change(d, () => db.goals.put(g));
 export const deleteGoal = (d: Data, g: Goal) =>
   change(d, async () => {
@@ -42,7 +51,8 @@ export const reopenGoal = (d: Data, g: Goal) =>
   });
 export const saveCard = (d: Data, card: Card) =>
   change(d, () => db.cards.put(card, "main"));
-db.on("populate", () => {
+db.on("populate", async () => {
+  await db.preferences.put(initialPreferences(today()), "main");
   return db.places
     .bulkAdd(
       ["Efectivo", "Cuenta", "Ahorro"].map((name, i) => ({
@@ -60,6 +70,7 @@ export const read = () =>
     bills: await db.bills.toArray(),
     card: (await db.cards.get("main")) ?? null,
     goals: await db.goals.toArray(),
+    preferences: await db.preferences.get("main"),
   }));
 export async function change(snapshot: Data, update: () => Promise<unknown>) {
   await db.transaction("rw", db.tables, async () => {
@@ -117,6 +128,10 @@ export async function restore(d: Data, file: File) {
     await db.bills.clear();
     await db.cards.clear();
     await db.goals.clear();
+    await db.preferences.put(
+      next.preferences ?? initialPreferences(today()),
+      "main",
+    );
     await db.goals.bulkAdd(next.goals ?? []);
     if (next.card) await db.cards.put(next.card, "main");
     await db.places.bulkAdd(next.places);
@@ -126,12 +141,17 @@ export async function restore(d: Data, file: File) {
   alert("Respaldo importado.");
 }
 export async function backup(d: Data) {
+  const preferences = {
+    ...(d.preferences ?? initialPreferences(today())),
+    lastExport: today(),
+  };
   const file = new File(
     [
       JSON.stringify({
         app: "mi-saldo",
-        version: 4,
+        version: 5,
         ...d,
+        preferences,
         card: d.card ?? null,
         goals: d.goals ?? [],
       }),
@@ -139,17 +159,21 @@ export async function backup(d: Data) {
     "respaldo-" + today() + ".json",
     { type: "application/json" },
   );
+  let shared = false;
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
-      return;
+      shared = true;
     } catch (e) {
       if (e instanceof Error && e.name === "AbortError") return;
     }
   }
-  const a = document.createElement("a");
-  a.download = file.name;
-  a.href = URL.createObjectURL(file);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  if (!shared) {
+    const a = document.createElement("a");
+    a.download = file.name;
+    a.href = URL.createObjectURL(file);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  await savePreferences(d, preferences);
 }

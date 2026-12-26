@@ -2,15 +2,17 @@ import { validateBills, type Bill } from "./bills";
 import { validateCredit, type Card } from "./credit";
 import { validateGoals, type Goal } from "./savings";
 export const kinds = ["Gasto", "Ingreso", "Traspaso", "Ajuste"] as const;
-export const categories = [
-  "Comida",
-  "Transporte",
-  "Cuentas",
-  "Gustos",
-  "Otros",
-];
+import {
+  labels,
+  validatePreferences,
+  validExtras,
+  type Preferences,
+  type Extras,
+  protectedEntry,
+} from "./personal";
+export { categories } from "./personal";
 export type Place = { id: string; name: string; active: boolean };
-export type Entry = {
+export type Entry = Extras & {
   id: string;
   kind: (typeof kinds)[number];
   amount: number;
@@ -26,6 +28,7 @@ export type Data = {
   bills: Bill[];
   card?: Card | null;
   goals?: Goal[];
+  preferences?: Preferences;
 };
 export const today = () => {
   const d = new Date();
@@ -71,6 +74,8 @@ export function validate(data: Data) {
   }
   const { places, entries } = data;
   check(Array.isArray(places) && Array.isArray(entries));
+  if (data.preferences !== undefined) validatePreferences(data.preferences);
+  const categories = labels(data).map((c) => c.id);
   const ids = new Set<string>(),
     names = new Set<string>();
   function unique(id: string) {
@@ -97,6 +102,7 @@ export function validate(data: Data) {
   const locations = new Set(ids);
   for (const m of entries) {
     unique(m.id);
+    check(validExtras(m));
     check(
       kinds.includes(m.kind) &&
         locations.has(m.place) &&
@@ -114,6 +120,8 @@ export function validate(data: Data) {
           "created",
           "to",
           "category",
+          "description",
+          "favorite",
         ].includes(k),
       ),
     );
@@ -145,6 +153,7 @@ export function validate(data: Data) {
   validateBills(data, unique);
   validateCredit(data, unique, categories);
   validateGoals(data, unique);
+  check(entries.every((m) => !m.favorite || !protectedEntry(data, m.id)));
   const { byPlace } = balances(data);
   check(
     places.every((p) => p.active || byPlace.get(p.id) === 0),
@@ -156,10 +165,11 @@ export function decode(raw: string): Data {
   const b = JSON.parse(raw);
   if (
     b?.app !== "mi-saldo" ||
-    ![1, 2, 3, 4].includes(b.version) ||
+    ![1, 2, 3, 4, 5].includes(b.version) ||
     Object.keys(b).length !== b.version + 3 ||
     (b.version >= 3 && !("card" in b)) ||
-    (b.version === 4 && !Array.isArray(b.goals))
+    (b.version >= 4 && !Array.isArray(b.goals)) ||
+    (b.version === 5 && !b.preferences)
   )
     throw Error("Formato o versión incompatible.");
   return validate({
@@ -167,6 +177,7 @@ export function decode(raw: string): Data {
     entries: b.entries,
     bills: b.version === 1 ? [] : b.bills,
     ...(b.version >= 3 ? { card: b.card } : {}),
-    ...(b.version === 4 ? { goals: b.goals } : {}),
+    ...(b.version >= 4 ? { goals: b.goals } : {}),
+    ...(b.version === 5 ? { preferences: b.preferences } : {}),
   });
 }
