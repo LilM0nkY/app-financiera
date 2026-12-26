@@ -1,0 +1,144 @@
+.blue {
+  color: var(--accent);
+}
+.late {
+  color: #fda4af;
+}
+.icon.late {
+  background: #fda4af18;
+}
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 18px 0;
+  margin-bottom: 10px;
+}
+.totals > div {
+  padding: 0 10px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.35px;
+}
+.totals > div + div {
+  border-left: 1px solid var(--border);
+}
+.totals small,
+.billhead small {
+  margin: 0 0 5px;
+  font-size: 12px;
+}
+.totals strong {
+  font-size: clamp(13px, 3.7vw, 16px);
+}
+h3 {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 18px 0 10px;
+}
+.due {
+  padding: 14px 13px;
+  gap: 10px;
+}
+.due > div,
+.plan > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plan {
+  justify-content: space-between;
+}
+.plan svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.billtabs {
+  margin: 20px 0 16px;
+}
+.month button {
+  text-transform: capitalize;
+}
+.month button:first-child,
+.month button:last-child {
+  background: var(--card);
+}
+.billinfo,
+.reserve {
+  padding: 20px;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.billinfo > strong {
+  display: block;
+  font-size: clamp(24px, 7vw, 32px);
+  letter-spacing: -1px;
+  margin: 6px 0;
+}
+.billinfo h2 {
+  font-size: 20px;
+  margin: 12px 0 6px;
+}
+.billhead,
+details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.billhead small {
+  margin: 0;
+}
+progress {
+  display: block;
+  width: 100%;
+  appearance: none;
+  height: 7px;
+  margin: 14px 0 10px;
+  border: none;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--border);
+  accent-color: var(--accent);
+}
+progress::-webkit-progress-bar {
+  background: var(--border);
+}
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 9px;
+}
+.emptybill {
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 17px;
+  padding: 22px 10px;
+}
+.wide {
+  width: 100%;
+  margin: 6px 0;
+}
+details {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+}
+details summary {
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+  min-height: 54px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+@media (max-width: 365px) {
+  .billtabs button {
+    font-size: 11px;
+  }
+  .totals > div {
+    padding: 0 5px;
+  }
+  .due {
+    gap: 6px;
+    padding: 12px 8px;
+  }
+}

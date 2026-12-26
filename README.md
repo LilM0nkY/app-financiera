@@ -1,6 +1,6 @@
 # Mi saldo
 
-Etapa 1. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 2. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
 
 ## Prueba en Windows
 
@@ -33,4 +33,14 @@ En Ajustes → Exportar respaldo, elige Guardar en Archivos y selecciona En mi i
 
 La versión 1 guarda lugares y movimientos. Un ajuste guarda una diferencia con signo. Un traspaso enlaza dos lugares. Los importes son pesos enteros y las fechas se guardan como AAAA-MM-DD. La importación valida todos los datos y reemplaza ambas tablas en una sola transacción tras confirmar.
 
-En futuras versiones, conservar la definición de Dexie anterior, agregar una versión incremental y probar la migración con datos existentes. Mantener la lectura del respaldo v1. En la etapa 2 se incorporarán vencimientos, cuotas y reservas. La etapa 3 añadirá facturas y compras con tarjeta. La etapa 4 incluirá metas, resumen y calendario. Las pruebas de cuotas y corte se agregarán junto a esas reglas.
+La versión 2 agrega la tabla bills sin modificar los movimientos ni los lugares. Los respaldos v1 siguen siendo válidos. Al importar una copia v1 se reemplaza todo el contenido actual, incluidas las cuentas de la etapa 2. Guarda un respaldo nuevo antes de importar.
+
+## Cuentas, cuotas y apartados
+
+Desde Inicio entra a Ver cuentas. Crea una cuenta única, mensual o en cuotas. En cada vencimiento puedes editar solo ese monto, reservar dinero y registrar el pago desde un lugar. El importe que indicas en Apartar es el total que quieres reservar. Escribe cero para liberar la reserva.
+
+Un vencimiento del día 31 pasa al último día de los meses cortos y recupera el día original en el siguiente mes que lo admita. La sugerencia mensual divide lo que falta entre los meses disponibles, incluido el actual y el del vencimiento, y redondea hacia arriba.
+
+El total del mes incluye las cuentas vencidas de ese mes. La cifra de atrasadas incluye todas las fechas anteriores a hoy. El disponible cuenta cada vencimiento pendiente hasta fin de mes una vez y resta también las reservas futuras. Registrar un pago crea un gasto y libera el apartado en una sola transacción. Puedes deshacerlo desde Historial para recuperar el saldo y la reserva.
+
+Para probar en Edge con la vista previa activa, ejecuta `node tests/accounts.mjs`. El perfil temporal se cierra al finalizar. Si hay una copia de la compilación anterior en .qa/v1, la prueba también verifica el cambio de versión con un saldo de prueba.

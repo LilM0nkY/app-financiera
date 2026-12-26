@@ -9,6 +9,7 @@ import {
   useNavigate,
   useParams,
   Navigate,
+  useLocation,
 } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { registerSW } from "virtual:pwa-register";
@@ -43,6 +44,8 @@ import "@fontsource/inter/latin-500.css";
 import "@fontsource/inter/latin-600.css";
 import "@fontsource/inter/latin-700.css";
 import "./style.css";
+import { Accounts, HomeAccounts, NewBill, Details } from "./Accounts";
+import { summary, linked } from "./bills";
 import {
   available,
   balances,
@@ -106,6 +109,7 @@ function List({
       </Link>
     );
   return (all ? rows : rows.slice(0, 5)).map((m, i) => {
+    const payment = linked(d, m.id);
     const Icon =
       m.kind === "Traspaso"
         ? ArrowLeftRight
@@ -118,12 +122,19 @@ function List({
     return (
       <div key={m.id}>
         {all && rows[i - 1]?.date !== m.date && <h2>{displayDate(m.date)}</h2>}
-        <Link className="entry panel" to={"/editar/" + m.id}>
+        <Link
+          className="entry panel"
+          to={
+            payment
+              ? "/cuentas/" + payment.bill.id + "/" + payment.index
+              : "/editar/" + m.id
+          }
+        >
           <span className="icon">
             <Icon size={21} />
           </span>
           <div>
-            <strong>{m.category || m.kind}</strong>
+            <strong>{payment?.bill.name || m.category || m.kind}</strong>
             <small>
               {name(m.place)}
               {m.to ? " → " + name(m.to) : ""}
@@ -142,6 +153,7 @@ function List({
   });
 }
 function Home({ d }: { d: Data }) {
+  const accounts = summary(d.bills, today());
   const { total, byPlace } = balances(d);
   const [hidden, hide] = useState(false);
   const show = (n: number) => (hidden ? "••••" : money(n));
@@ -176,7 +188,7 @@ function Home({ d }: { d: Data }) {
           {show(total)}
         </strong>
         <div className="available">
-          Disponible <b>{show(available(total))}</b>
+          Disponible <b>{show(available(total, 0, accounts.commitments))}</b>
         </div>
       </section>
       <div className="spread">
@@ -215,6 +227,7 @@ function Home({ d }: { d: Data }) {
           Ajustar saldo
         </Link>
       </div>
+      <HomeAccounts data={accounts} show={show} />
       <div className="spread">
         <h2>Últimos movimientos</h2>
         <Link to="/historial" className="text">
@@ -249,7 +262,7 @@ function Editor({ d }: { d: Data }) {
   const [amount, setAmount] = useState(old ? String(Math.abs(old.amount)) : "");
   const [negative, setNegative] = useState((old?.amount || 0) < 0);
   const nav = useNavigate();
-  if (id && !old) return <Navigate to="/historial" />;
+  if (id && (!old || linked(d, id))) return <Navigate to="/historial" />;
   const transfer = kind === "Traspaso",
     adjust = kind === "Ajuste";
   const finish = () => nav(old ? "/historial" : "/", { replace: true });
@@ -511,14 +524,35 @@ function SettingsPage({ d }: { d: Data }) {
     </>
   );
 }
+function Scroll() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 function App() {
+  const [, setDay] = useState(today);
+  useEffect(() => {
+    const refresh = () => setDay(today());
+    document.addEventListener("visibilitychange", refresh);
+    const timer = setInterval(refresh, 30000);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const d = useLiveQuery(read);
   if (!d) return <p>Abriendo tus datos…</p>;
   return (
     <HashRouter>
+      <Scroll />
       <main>
         <Routes>
           <Route path="/" element={<Home d={d} />} />
+          <Route path="/cuentas" element={<Accounts d={d} />} />
+          <Route path="/cuentas/nueva" element={<NewBill d={d} />} />
+          <Route path="/cuentas/:bill/:index" element={<Details d={d} />} />
           <Route
             path="/agregar/:mode?/:location?"
             element={<Editor key="new" d={d} />}
@@ -555,7 +589,8 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!, {
-  onUncaughtError: () => {
+  onUncaughtError: (error) => {
+    console.error(error);
     document.getElementById("root")!.textContent =
       "No se pudo abrir la app. Recarga sin borrar los datos y comprueba el almacenamiento.";
   },

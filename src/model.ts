@@ -1,3 +1,4 @@
+import { validateBills, type Bill } from "./bills";
 export const kinds = ["Gasto", "Ingreso", "Traspaso", "Ajuste"] as const;
 export const categories = [
   "Comida",
@@ -17,7 +18,7 @@ export type Entry = {
   category?: string;
   created: number;
 };
-export type Data = { places: Place[]; entries: Entry[] };
+export type Data = { places: Place[]; entries: Entry[]; bills: Bill[] };
 export const today = () => {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
@@ -131,6 +132,7 @@ export function validate(data: Data) {
         : m.category === undefined,
     );
   }
+  validateBills(data, unique);
   const { byPlace } = balances(data);
   check(
     places.every((p) => p.active || byPlace.get(p.id) === 0),
@@ -140,7 +142,15 @@ export function validate(data: Data) {
 }
 export function decode(raw: string): Data {
   const b = JSON.parse(raw);
-  if (b?.app !== "mi-saldo" || b.version !== 1 || Object.keys(b).length !== 4)
+  if (
+    b?.app !== "mi-saldo" ||
+    ![1, 2].includes(b.version) ||
+    Object.keys(b).length !== (b.version === 1 ? 4 : 5)
+  )
     throw Error("Formato o versión incompatible.");
-  return validate({ places: b.places, entries: b.entries });
+  return validate({
+    places: b.places,
+    entries: b.entries,
+    bills: b.version === 1 ? [] : b.bills,
+  });
 }

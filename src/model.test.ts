@@ -28,6 +28,7 @@ const transfer: Entry = {
   to: "b1",
 };
 const sample: Data = {
+  bills: [],
   places: ["a1", "b1"].map((id) => ({ id, name: id, active: true })),
   entries: [base, transfer],
 };
@@ -90,7 +91,7 @@ describe("Disponible", () => {
 });
 describe("Respaldo", () => {
   const encode = (data: Data) =>
-    JSON.stringify({ app: "mi-saldo", version: 1, ...data });
+    JSON.stringify({ app: "mi-saldo", version: 2, ...data });
   it("conserva todos los registros", () =>
     expect(decode(encode(sample))).toEqual(sample));
   it.each([
