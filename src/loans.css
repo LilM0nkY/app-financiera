@@ -1,0 +1,54 @@
+.loanHome > svg {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+}
+.loanHome .icon {
+  background: #86efac16;
+  color: #86efac;
+}
+.switchCards {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.switchCards select {
+  margin: 0;
+  flex: 1;
+}
+.switchCards a {
+  flex: none;
+}
+.loanRow {
+  padding: 16px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.loanRow .calendarAction {
+  margin: 12px 0 0;
+}
+.loanRow .billhead,
+.simulation .billhead {
+  gap: 8px;
+  font-size: 14px;
+}
+.simulation .billhead {
+  margin-top: 7px;
+}
+.loanRow small {
+  font-size: 12px;
+}
+.cutFields .date {
+  padding: 14px 9px;
+  font-size: 15px;
+  height: 53px;
+}
+.loanRow .billhead b:last-child,
+.simulation b {
+  text-align: right;
+  max-width: 57%;
+}
+.plastic + form label {
+  margin: 14px 0;
+}

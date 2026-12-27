@@ -25,6 +25,8 @@ import {
   replacePurchase,
   settle,
   statements,
+  undoPayment,
+  payments,
   type Card,
   type Purchase,
   type Statement,
@@ -34,6 +36,8 @@ import { monthNumber } from "./bills";
 import "./card.css";
 import { CalendarButton } from "./CalendarButton";
 import { CategoryOptions, ExtraFields } from "./Personalize";
+import { cardPath, cards, cardName, statementKey } from "./debts";
+import { Simulator } from "./Loans";
 type Props = { d: Data };
 type WithCard = Props & { c: Card };
 const root = "/tarjeta";
@@ -51,28 +55,41 @@ function state(s: Statement) {
           : "Facturada";
 }
 export function CardHome({ d, show }: Props & { show: (n: number) => string }) {
-  const totals = d.card && creditTotals(d.card);
+  const total = cards(d).reduce((sum, c) => sum + creditTotals(c).debt, 0);
   return (
     <Link to={root} className="entry panel creditHome">
       <span className="icon">
         <CreditCard size={21} />
       </span>
       <div>
-        Tarjeta de crédito
-        <small>{totals ? "Deuda total" : "Configurar cupo y fechas"}</small>
+        {cards(d).length > 1 ? "Tarjetas de crédito" : "Tarjeta de crédito"}
+        <small>{d.card ? "Deuda total" : "Configurar cupo y fechas"}</small>
       </div>
-      {totals && <b>{show(totals.debt)}</b>}
+      {d.card && <b>{show(total)}</b>}
       <ChevronRight size={16} />
     </Link>
   );
 }
 export function CardPage({ d }: Props) {
   const { mode, key } = useParams();
-  const c = d.card;
-  if (!c || mode === "ajustes") return <Setup d={d} />;
-  if (mode === "compra" || mode === "duplicar") {
-    const item = c.purchases.find((p) => p.id === key);
-    if (key && !item) return <Navigate replace to={root} />;
+  const list = cards(d);
+  const id =
+    mode === "factura"
+      ? key?.includes(":")
+        ? key.split(":")[0]
+        : undefined
+      : key;
+  const c =
+    (mode === "compra" || mode === "duplicar") && key
+      ? list.find((x) => x.purchases.some((p) => p.id === key))
+      : list.find((x) => x.id === id);
+  if (!d.card || mode === "nueva") return <Setup key="new" d={d} />;
+  if (!c) return <Navigate replace to={root} />;
+  if (mode === "ajustes") return <Setup key={c.id ?? "main"} d={d} old={c} />;
+  if (mode === "simular") return <Simulator d={d} initial={c} />;
+  if (mode === "compra" || mode === "duplicar" || mode === "registrar") {
+    const item =
+      mode === "registrar" ? undefined : c.purchases.find((p) => p.id === key);
     return (
       <Buy
         key={mode + key}
@@ -84,32 +101,40 @@ export function CardPage({ d }: Props) {
     );
   }
   if (mode === "factura") {
-    const s = statements(c).find((s) => s.close === key);
+    const s = statements(c).find((s) => statementKey(c, s.close) === key);
     if (!s) return <Navigate replace to={root} />;
     return <Invoice key={key} d={d} c={c} s={s} />;
   }
-  return <Overview c={c} />;
+  return <Overview key={c.id ?? "main"} c={c} d={d} />;
 }
-function Setup({ d }: Props) {
+function Setup({ d, old }: Props & { old?: Card }) {
   const save = useSave();
-  const old = d.card;
+  const [name, rename] = useState(old?.name ?? "");
+  const [id] = useState(() =>
+    old ? old.id : d.card ? crypto.randomUUID() : undefined,
+  );
+  const [created, setCreated] = useState(false);
   const [limit, set] = useState(old?.limit ?? 0);
   const [cut, setCut] = useState(String(old?.cut ?? ""));
   const [payDay, setPay] = useState(String(old?.payDay ?? ""));
   const locked = !!old && Object.keys(old.changes).length > 0;
   const valid = (x: string) => Number.isInteger(+x) && +x >= 1 && +x <= 31;
   const c: Card = {
+    ...(id ? { id } : {}),
+    ...(name.trim() ? { name: name.trim() } : {}),
     limit,
     cut: +cut,
     payDay: +payDay,
     purchases: old?.purchases ?? [],
     changes: old?.changes ?? {},
   };
+  if (created && cards(d).some((x) => x.id === id))
+    return <Navigate replace to={cardPath(c)} />;
   return (
     <>
       <Back
         title={old ? "Ajustes de tarjeta" : "Tarjeta de crédito"}
-        to={old ? root : "/"}
+        to={old ? cardPath(old) : d.card ? root : "/"}
       />
       <section className="plastic">
         <div>
@@ -134,9 +159,24 @@ function Setup({ d }: Props) {
             )
           )
             return;
-          save(() => saveCard(d, c), root);
+          if (/\d{12}/.test(name.replace(/\D/g, "")))
+            return alert("Usa un alias sin número de tarjeta.");
+          save(async () => {
+            await saveCard(d, c);
+            setCreated(true);
+          });
         }}
       >
+        <label>
+          Alias de tarjeta
+          <input
+            placeholder="Ej. Principal"
+            maxLength={30}
+            required={!!id}
+            value={name}
+            onChange={(e) => rename(e.target.value)}
+          />
+        </label>
         <Amount title="Cupo total" value={limit} set={set} />
         <div className="cutFields">
           <label>
@@ -193,17 +233,39 @@ function Setup({ d }: Props) {
     </>
   );
 }
-function Overview({ c }: { c: Card }) {
+function Overview({ c, d }: WithCard) {
+  const navigate = useNavigate();
+  const suffix = c.id ? "/" + c.id : "";
   const { rows, pending, debt, free } = creditTotals(c);
   const [tab, select] = useState("Facturas");
   const next = pending[0];
   return (
     <>
       <Back title="Tarjeta de crédito" to="/" />
+      <div className="switchCards">
+        <select
+          aria-label="Tarjeta activa"
+          value={cardPath(c)}
+          onChange={(e) => navigate(e.target.value)}
+        >
+          {cards(d).map((x) => (
+            <option key={cardPath(x)} value={cardPath(x)}>
+              {cardName(x)}
+            </option>
+          ))}
+        </select>
+        <Link className="text" to="/tarjeta/nueva">
+          <Plus size={16} />
+          Otra tarjeta
+        </Link>
+      </div>
       <section className="plastic">
         <div>
           <span>Deuda total</span>
-          <Link to="/tarjeta/ajustes" aria-label="Ajustes de tarjeta">
+          <Link
+            to={"/tarjeta/ajustes" + suffix}
+            aria-label="Ajustes de tarjeta"
+          >
             <Settings size={20} />
           </Link>
         </div>
@@ -215,17 +277,26 @@ function Overview({ c }: { c: Card }) {
         </div>
         <small>
           Cupo total {money(c.limit)} · Corte {c.cut} · Pago {c.payDay}
+          <br />
+          Uso del cupo · {Math.round((debt / c.limit) * 1000) / 10}%
         </small>
       </section>
       {free < 0 && (
         <p className="late">La deuda supera el cupo en {money(-free)}.</p>
       )}
-      <Link className="primary" to="/tarjeta/compra">
+      <Link className="primary" to={"/tarjeta/registrar" + suffix}>
         <Plus size={19} />
         Registrar compra
       </Link>
+      <div className="actions">
+        <Link to={"/tarjeta/simular" + suffix}>Simular cuotas</Link>
+        <Link to="/prestamos">Préstamos</Link>
+      </div>
       {next && (
-        <Link className="entry panel creditHome" to={invoice(next.close)}>
+        <Link
+          className="entry panel creditHome"
+          to={invoice(statementKey(c, next.close))}
+        >
           <span className="icon">
             <ArrowUpRight />
           </span>
@@ -267,7 +338,11 @@ function Overview({ c }: { c: Card }) {
         : rows
             .filter((s) => (tab === "Pagadas" ? s.payment : !s.payment))
             .map((s) => (
-              <Link className="entry panel" key={s.close} to={invoice(s.close)}>
+              <Link
+                className="entry panel"
+                key={s.close}
+                to={invoice(statementKey(c, s.close))}
+              >
                 <span
                   className={
                     "icon " +
@@ -286,7 +361,7 @@ function Overview({ c }: { c: Card }) {
                     {state(s)} · {displayDate(s.payment?.date ?? s.due)}
                   </small>
                 </div>
-                <b>{money(s.amount)}</b>
+                <b>{money(s.payment ? s.billed : s.amount)}</b>
               </Link>
             ))}
       {(!rows.length ||
@@ -331,11 +406,14 @@ function DateField({
 }
 function Buy({
   d,
-  c,
+  c: initial,
   old,
   seed,
 }: WithCard & { old?: Purchase; seed?: Purchase }) {
   const navigate = useNavigate();
+  const [selected, select] = useState(initial.id ?? "");
+  const c = cards(d).find((x) => (x.id ?? "") === selected) ?? initial;
+  const [charge, kind] = useState<Purchase["charge"]>(seed?.charge);
   const [description, setDescription] = useState(seed?.description ?? "");
   const [favorite, toggle] = useState(!!old?.favorite);
   const [name, rename] = useState(seed?.name ?? "");
@@ -362,7 +440,7 @@ function Buy({
               ? "Duplicar compra"
               : "Compra con tarjeta"
         }
-        to={root}
+        to={cardPath(c)}
       />
       <form
         onSubmit={(e) => {
@@ -376,6 +454,7 @@ function Buy({
               name: name.trim(),
               date,
               category,
+              ...(charge ? { charge } : {}),
               ...(description.trim()
                 ? { description: description.trim() }
                 : {}),
@@ -399,12 +478,48 @@ function Buy({
             )
               return;
             await saveCard(d, updated);
-            navigate(root, { replace: true });
+            navigate(cardPath(c), { replace: true });
           });
         }}
       >
+        {!old && cards(d).length > 1 ? (
+          <label>
+            Tarjeta
+            <select value={selected} onChange={(e) => select(e.target.value)}>
+              {cards(d).map((x) => (
+                <option key={cardPath(x)} value={x.id ?? ""}>
+                  {cardName(x)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p>{cardName(c)}</p>
+        )}
         <label>
-          Nombre de la compra
+          Tipo de cargo
+          <select
+            disabled={!!old}
+            value={charge ?? ""}
+            onChange={(e) => {
+              kind((e.target.value || undefined) as Purchase["charge"]);
+              if (e.target.value) choose("Cuentas");
+            }}
+          >
+            <option value="">Compra</option>
+            <option>Saldo inicial</option>
+            <option>Interés</option>
+            <option>Comisión</option>
+          </select>
+        </label>
+        {charge === "Saldo inicial" && (
+          <p>
+            Ingresa solo la deuda anterior que aún no registraste. Usa una fecha
+            que corresponda al primer cierre. No cuenta como gasto nuevo.
+          </p>
+        )}
+        <label>
+          {charge ? "Nombre del cargo" : "Nombre de la compra"}
           <input
             required
             maxLength={50}
@@ -413,7 +528,11 @@ function Buy({
             onChange={(e) => rename(e.target.value)}
           />
         </label>
-        <Amount title="Monto total de la compra" value={amount} set={set} />
+        <Amount
+          title={charge ? "Monto del cargo" : "Monto total de la compra"}
+          value={amount}
+          set={set}
+        />
         <div className="cutFields">
           <label>
             Categoría
@@ -460,7 +579,7 @@ function Buy({
           total de todas las cuotas, incluidos los intereses si corresponde.
         </p>
         <button disabled={!valid || !name.trim()} className="primary">
-          Guardar compra
+          {charge ? "Guardar cargo" : "Guardar compra"}
         </button>
       </form>
       {old && (
@@ -468,7 +587,7 @@ function Buy({
           className="danger"
           onClick={() =>
             confirm("¿Eliminar esta compra y todas sus cuotas?") &&
-            save(() => saveCard(d, replacePurchase(c, old.id)), root)
+            save(() => saveCard(d, replacePurchase(c, old.id)), cardPath(c))
           }
         >
           Eliminar compra
@@ -478,6 +597,11 @@ function Buy({
   );
 }
 function Invoice({ d, c, s }: WithCard & { s: Statement }) {
+  const [amount, payAmount] = useState(s.amount);
+  const history = payments(c.changes[s.close] ?? {});
+  const reverse = () =>
+    confirm("¿Deshacer el último pago y recuperar el apartado utilizado?") &&
+    save(() => saveCard(d, undoPayment(c, s.close)), cardPath(c));
   const [mode, open] = useState("");
   const [value, set] = useState(0);
   const [date, setDate] = useState(today());
@@ -516,8 +640,9 @@ function Invoice({ d, c, s }: WithCard & { s: Statement }) {
   }
   return (
     <>
-      <Back title="Factura de tarjeta" to={root} />
+      <Back title="Factura de tarjeta" to={cardPath(c)} />
       <section className="panel billinfo">
+        <small>{cardName(c)}</small>
         <div className="billhead">
           <small>Cierre {displayDate(s.close)}</small>
           <small
@@ -526,7 +651,13 @@ function Invoice({ d, c, s }: WithCard & { s: Statement }) {
             {state(s)}
           </small>
         </div>
-        <strong>{money(s.amount)}</strong>
+        <strong>{money(s.payment ? s.billed : s.amount)}</strong>
+        {s.paid > 0 && (
+          <small>
+            Facturado {money(s.billed)} · Abonado{" "}
+            {money(s.payment ? s.billed : s.paid)}
+          </small>
+        )}
         <small>Vencimiento · {displayDate(s.due)}</small>
         {s.corrected !== undefined && (
           <small className="blue">
@@ -546,11 +677,7 @@ function Invoice({ d, c, s }: WithCard & { s: Statement }) {
             onClick={() =>
               confirm(
                 "¿Devolver el dinero al lugar de origen y restablecer el apartado anterior?",
-              ) &&
-              save(
-                () => saveCard(d, amend(c, s.close, { payment: undefined })),
-                root,
-              )
+              ) && save(() => saveCard(d, undoPayment(c, s.close)), cardPath(c))
             }
           >
             Deshacer pago
@@ -595,12 +722,21 @@ function Invoice({ d, c, s }: WithCard & { s: Statement }) {
                 </select>
               </label>
               <DateField title="Fecha de pago" date={date} set={setDate} />
+              <Amount title="Monto a pagar" value={amount} set={payAmount} />
+              <button className="text" onClick={() => payAmount(s.amount)}>
+                Pagar todo · {money(s.amount)}
+              </button>
+              {amount > s.amount ? (
+                <p className="late">El pago supera el saldo pendiente.</p>
+              ) : (
+                <p>Quedarán pendientes {money(s.amount - amount)}.</p>
+              )}
               <p>
-                Se descontarán {money(s.amount)} del lugar elegido y se liberará
-                el apartado. Es un registro local. Debes pagar al banco por
-                separado.
+                Se descontarán {money(amount)} del lugar elegido y se liberarán
+                {money(Math.min(amount, s.reserved))} del apartado. Es un
+                registro local. Debes pagar al banco por separado.
               </p>
-              {byPlace.get(place)! < s.amount && (
+              {byPlace.get(place)! < amount && (
                 <p className="late">El lugar quedará con saldo negativo.</p>
               )}
               {date && date < earliest && (
@@ -611,9 +747,18 @@ function Invoice({ d, c, s }: WithCard & { s: Statement }) {
               )}
               <button
                 className="primary"
-                disabled={!date || date > today() || date < earliest}
+                disabled={
+                  !amount ||
+                  amount > s.amount ||
+                  !date ||
+                  date > today() ||
+                  date < earliest
+                }
                 onClick={() =>
-                  save(() => saveCard(d, settle(c, s.close, place, date)), root)
+                  save(
+                    () => saveCard(d, settle(c, s.close, place, date, amount)),
+                    cardPath(c),
+                  )
                 }
               >
                 Confirmar pago
@@ -647,19 +792,31 @@ function Invoice({ d, c, s }: WithCard & { s: Statement }) {
           ) : (
             <>
               {s.amount > 0 && (
-                <button className="primary" onClick={() => open("pay")}>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    payAmount(s.amount);
+                    open("pay");
+                  }}
+                >
                   Registrar pago
                 </button>
               )}
-              <button
-                className="text wide"
-                onClick={() => {
-                  set(s.amount);
-                  open("edit");
-                }}
-              >
-                Corregir monto facturado
-              </button>
+              {s.paid ? (
+                <button className="text wide" onClick={reverse}>
+                  Deshacer último abono
+                </button>
+              ) : (
+                <button
+                  className="text wide"
+                  onClick={() => {
+                    set(s.amount);
+                    open("edit");
+                  }}
+                >
+                  Corregir monto facturado
+                </button>
+              )}
             </>
           )}
           {mode && (
@@ -671,10 +828,24 @@ function Invoice({ d, c, s }: WithCard & { s: Statement }) {
       )}
       {!s.payment && s.amount > 0 && (
         <CalendarButton
-          id={"tarjeta-" + s.close}
-          name="tarjeta de crédito"
+          id={"tarjeta-" + (c.id ?? "") + s.close}
+          name={c.name ?? "tarjeta de crédito"}
           date={s.due}
         />
+      )}
+      {history.length > 0 && (
+        <>
+          <h2>Pagos registrados</h2>
+          {history.map((p, i) => (
+            <div className="entry panel" key={i}>
+              <div>
+                {d.places.find((x) => x.id === p.place)?.name}
+                <small>{displayDate(p.date)}</small>
+              </div>
+              <b>{money(p.amount)}</b>
+            </div>
+          ))}
+        </>
       )}
       <h2>Detalle de la factura</h2>
       {s.lines.map((l) => (

@@ -175,7 +175,7 @@ try {
   await click("Exportar respaldo");
   const file = await (await download).path();
   const b = JSON.parse(readFileSync(file, "utf8"));
-  assert.equal(b.version, 6);
+  assert.equal(b.version, 7);
   assert(b.preferences.lastExport);
   assert.equal(b.entries.filter((e) => e.favorite).length, 1);
   await p.getByText(/Última exportación/).waitFor();

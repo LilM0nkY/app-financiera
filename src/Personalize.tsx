@@ -314,7 +314,7 @@ export function QuickAdd({ d }: Props) {
             className="panel"
             key={m.id}
             to={
-              m.kind === "Compra"
+              m.kind === "Compra" || m.kind === "Saldo inicial"
                 ? "/tarjeta/duplicar/" + m.id
                 : "/duplicar/" + m.id
             }
@@ -413,15 +413,17 @@ export function FiltersPanel({
               onChange={(e) => field("kind", e.target.value)}
             >
               <option value="">Todos</option>
-              {[...kinds, "Compra", "Pago"].map((k) => (
-                <option key={k} value={k}>
-                  {k === "Compra"
-                    ? "Compra con tarjeta"
-                    : k === "Pago"
-                      ? "Pago de tarjeta"
-                      : k}
-                </option>
-              ))}
+              {[...kinds, "Compra", "Pago", "Préstamo", "Saldo inicial"].map(
+                (k) => (
+                  <option key={k} value={k}>
+                    {k === "Compra"
+                      ? "Compra con tarjeta"
+                      : k === "Pago"
+                        ? "Pago de tarjeta"
+                        : k}
+                  </option>
+                ),
+              )}
             </select>
           </label>
           <label>

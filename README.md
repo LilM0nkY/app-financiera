@@ -1,6 +1,6 @@
 # Mi saldo
 
-Etapa 6. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 7. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
 
 ## Prueba en Windows
 
@@ -90,3 +90,15 @@ En Inicio toca Planificación. La etapa 6 conserva la navegación inferior y agr
 - **Proyección.** Parte del saldo total registrado, incorpora ingresos recurrentes futuros y descuenta vencimientos pendientes, incluidos atrasos, cuotas y facturas de tarjeta. Si coinciden fechas, los ingresos se aplican primero. No resta metas, apartados ni presupuestos porque no son salidas de dinero. No estima compras futuras. Los movimientos manuales ya guardados forman parte del saldo inicial. Usa las programaciones para ingresos aún no recibidos.
 
 Con la vista previa activa ejecuta `node tests/planning.mjs`. La prueba usa un perfil temporal de Edge, simula varios meses y verifica que no se repitan ingresos al abrir dos ventanas. Si hay una compilación anterior en .qa/v5, comprueba también la migración.
+
+## Crédito y deudas
+
+La etapa 7 conserva la tarjeta principal y agrega una tabla para las tarjetas adicionales y los préstamos. El respaldo v7 incluye los abonos. Se aceptan las versiones 1 a 7. Importar una copia antigua reemplaza también los datos creados después de esa copia.
+
+- **Tarjetas.** Abre Tarjeta de crédito y toca Otra tarjeta. Usa un alias único, sin números de tarjeta. El selector cambia entre tarjetas. Inicio suma la deuda de todas. Cada tarjeta tiene su propio cupo y calendario.
+- **Cargos.** En Registrar compra puedes elegir Saldo inicial para una deuda que aún no hayas registrado. Elige una fecha que la asigne al cierre correcto. El saldo inicial afecta la deuda y el cupo, pero queda fuera del gasto mensual. Los intereses y las comisiones se ingresan manualmente y cuentan como gastos.
+- **Abonos.** En la factura, toca Registrar pago y ajusta el monto. Cada abono descuenta dinero del lugar elegido, recupera cupo y libera la parte usada del apartado. El resto sigue pendiente. Los pagos se deshacen del último al primero. Para corregir una factura con abonos, deshaz primero los pagos. Los pagos reales se hacen por separado en el banco.
+- **Simular cuotas.** Indica el precio y el costo adicional total en pesos. Revisa el cupo restante y el cambio en cada factura. Se reparten los pesos sobrantes entre las primeras cuotas. La simulación no guarda compras ni calcula tasas bancarias.
+- **Préstamos.** Elige Debo o Me deben. Si el dinero ya está reflejado en tus saldos, ingresa solo el saldo pendiente. Si registras el dinero recibido o entregado, elige el lugar. Las cuotas son mensuales y los abonos cubren primero las más antiguas. El capital y las devoluciones quedan fuera del resumen de ingresos y gastos. Los vencimientos por pagar reducen el disponible según las reglas de las cuentas. Los cobros de hoy y futuros aparecen en la proyección y solo entran al saldo al registrarlos.
+
+Con la vista previa activa ejecuta `node tests/debts.mjs`. Usa datos ficticios en un perfil temporal de Edge a 390 px. Si existe una compilación en .qa/v6, comprueba la migración. También prueba la app sin conexión y la restauración del respaldo.

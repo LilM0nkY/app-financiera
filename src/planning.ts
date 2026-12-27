@@ -3,6 +3,7 @@ import { calendar } from "./credit";
 import { available, balances, type Entry, type Data } from "./model";
 import { monthly, savings } from "./savings";
 import { labels } from "./personal";
+import { loanStatus } from "./debts";
 
 export type Budget = { month: string; category: string; limit: number };
 export const frequencies = ["Mensual", "Cada 14 días", "Semanal"] as const;
@@ -157,6 +158,17 @@ export function projection(d: Data, day: string, end: string) {
       amount: -r.amount,
     });
   }
+  for (const loan of d.debts?.loans ?? [])
+    if (loan.direction === "Me deben") {
+      for (const r of loanStatus(loan).rows)
+        if (r.left && r.date >= day && r.date <= end)
+          events.push({
+            date: r.date,
+            name: "Cobro · " + loan.name,
+            amount: r.left,
+            late: false,
+          });
+    }
   events.sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
   let total = start,
     income = 0,

@@ -474,7 +474,7 @@ export function Report({ d }: Props) {
                 <small>
                   {displayDate(m.date)} ·{" "}
                   {m.kind === "Compra"
-                    ? "Crédito"
+                    ? (m.cardLabel ?? "Crédito")
                     : d.places.find((p) => p.id === m.place)?.name}
                 </small>
               </div>

@@ -1,5 +1,6 @@
 import { validateBills, type Bill } from "./bills";
-import { validateCredit, type Card } from "./credit";
+import { validateCredit, payments, type Card } from "./credit";
+import { cards, loanMoves, validateDebts, type Debts } from "./debts";
 import { validateGoals, type Goal } from "./savings";
 import { validatePlan, type Plan } from "./planning";
 export const kinds = ["Gasto", "Ingreso", "Traspaso", "Ajuste"] as const;
@@ -31,6 +32,7 @@ export type Data = {
   goals?: Goal[];
   preferences?: Preferences;
   plan?: Plan;
+  debts?: Debts;
 };
 export const today = () => {
   const d = new Date();
@@ -41,7 +43,8 @@ export const today = () => {
 export const displayDate = (s: string) => s.split("-").reverse().join("-");
 export const money = (n: number) =>
   (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("es-CL");
-export function balances({ places, entries, card }: Data) {
+export function balances(d: Data) {
+  const { places, entries } = d;
   const byPlace = new Map(places.map((p) => [p.id, 0]));
   function add(id: string, n: number) {
     const next = byPlace.get(id)! + n;
@@ -53,8 +56,11 @@ export function balances({ places, entries, card }: Data) {
     add(m.place, ["Gasto", "Traspaso"].includes(m.kind) ? -m.amount : m.amount);
     if (m.kind === "Traspaso") add(m.to!, m.amount);
   }
-  for (const a of Object.values(card?.changes ?? {}))
-    if (a.payment) add(a.payment.place, -a.payment.amount);
+  for (const card of cards(d))
+    for (const a of Object.values(card.changes))
+      for (const p of payments(a)) add(p.place, -p.amount);
+  for (const l of d.debts?.loans ?? [])
+    for (const m of loanMoves(l)) add(m.place, m.amount);
   const total = [...byPlace.values()].reduce((a, b) => a + b, 0);
   if (!Number.isSafeInteger(total)) throw Error("Total fuera de rango.");
   return { total, byPlace };
@@ -153,6 +159,11 @@ export function validate(data: Data) {
     );
   }
   validateBills(data, unique);
+  check(
+    data.card == null ||
+      (typeof data.card === "object" && data.card.id === undefined),
+  );
+  validateDebts(data, unique);
   validateCredit(data, unique, categories);
   validateGoals(data, unique);
   validatePlan(data, unique);
@@ -168,12 +179,13 @@ export function decode(raw: string): Data {
   const b = JSON.parse(raw);
   if (
     b?.app !== "mi-saldo" ||
-    ![1, 2, 3, 4, 5, 6].includes(b.version) ||
+    ![1, 2, 3, 4, 5, 6, 7].includes(b.version) ||
     Object.keys(b).length !== b.version + 3 ||
     (b.version >= 3 && !("card" in b)) ||
     (b.version >= 4 && !Array.isArray(b.goals)) ||
     (b.version >= 5 && !b.preferences) ||
-    (b.version === 6 && !b.plan)
+    (b.version >= 6 && !b.plan) ||
+    (b.version === 7 && !b.debts)
   )
     throw Error("Formato o versión incompatible.");
   return validate({
@@ -183,6 +195,7 @@ export function decode(raw: string): Data {
     ...(b.version >= 3 ? { card: b.card } : {}),
     ...(b.version >= 4 ? { goals: b.goals } : {}),
     ...(b.version >= 5 ? { preferences: b.preferences } : {}),
-    ...(b.version === 6 ? { plan: b.plan } : {}),
+    ...(b.version >= 6 ? { plan: b.plan } : {}),
+    ...(b.version === 7 ? { debts: b.debts } : {}),
   });
 }

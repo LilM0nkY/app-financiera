@@ -158,7 +158,7 @@ export function filterRows(d: Data, f: Filters) {
       if (
         f.place &&
         (f.place === ":credit"
-          ? m.kind !== "Compra"
+          ? m.kind !== "Compra" && m.kind !== "Saldo inicial"
           : m.place !== f.place && m.to !== f.place)
       )
         return false;
@@ -178,6 +178,7 @@ export function filterRows(d: Data, f: Filters) {
         [
           m.kind,
           m.label,
+          m.cardLabel,
           m.description,
           titles.get(m.id),
           categoryFor(d, m.category)?.name,

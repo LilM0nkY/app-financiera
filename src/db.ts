@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { emptyDebts, type Debts, cards } from "./debts";
 import { catchUp, emptyPlan, type Plan } from "./planning";
 import { initialPreferences, type Preferences } from "./personal";
 import { finish, type Goal } from "./savings";
@@ -20,6 +21,7 @@ const db = new Dexie("mi-saldo") as Dexie & {
   goals: Table<Goal, string>;
   preferences: Table<Preferences, string>;
   plans: Table<Plan, string>;
+  debts: Table<Debts, string>;
 };
 db.version(1).stores({ places: "id", entries: "id,date,place" });
 db.version(2).stores({ bills: "id" });
@@ -31,6 +33,9 @@ db.version(5)
     await tx.table("preferences").put(initialPreferences(today()), "main");
   });
 db.version(6).stores({ plans: "" });
+db.version(7).stores({ debts: "" });
+export const saveDebts = (d: Data, debts: Debts) =>
+  change(d, () => db.debts.put(debts, "main"));
 // The cursor and every resulting transaction commit together, even across two tabs.
 async function writePlan(input: Plan, day: string) {
   const { plan, entries } = catchUp(input, day);
@@ -72,7 +77,15 @@ export const reopenGoal = (d: Data, g: Goal) =>
     await db.goals.put(active);
   });
 export const saveCard = (d: Data, card: Card) =>
-  change(d, () => db.cards.put(card, "main"));
+  card.id
+    ? saveDebts(d, {
+        loans: d.debts?.loans ?? [],
+        cards: [
+          ...(d.debts?.cards ?? []).filter((c) => c.id !== card.id),
+          card,
+        ],
+      })
+    : change(d, () => db.cards.put(card, "main"));
 db.on("populate", async () => {
   await db.preferences.put(initialPreferences(today()), "main");
   return db.places
@@ -94,6 +107,7 @@ export const read = () =>
     goals: await db.goals.toArray(),
     preferences: await db.preferences.get("main"),
     plan: (await db.plans.get("main")) ?? emptyPlan(),
+    debts: (await db.debts.get("main")) ?? emptyDebts(),
   }));
 export async function change(snapshot: Data, update: () => Promise<unknown>) {
   await db.transaction("rw", db.tables, async () => {
@@ -141,7 +155,7 @@ export async function restore(d: Data, file: File) {
   }
   if (
     !confirm(
-      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Compras con tarjeta (${next.card?.purchases.length ?? 0}) · Metas (${next.goals?.length ?? 0}) · Presupuestos (${next.plan?.budgets.length ?? 0}) · Ingresos recurrentes (${next.plan?.incomes.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales. Se registrarán los ingresos programados pendientes hasta hoy. ¿Continuar?`,
+      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Tarjetas (${cards(next).length}) · Préstamos (${next.debts?.loans.length ?? 0}) · Metas (${next.goals?.length ?? 0}) · Presupuestos (${next.plan?.budgets.length ?? 0}) · Ingresos recurrentes (${next.plan?.incomes.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales. Se registrarán los ingresos programados pendientes hasta hoy. ¿Continuar?`,
     )
   )
     return;
@@ -161,6 +175,7 @@ export async function restore(d: Data, file: File) {
     await db.entries.bulkAdd(next.entries);
     await db.bills.bulkAdd(next.bills);
     await writePlan(next.plan ?? emptyPlan(), today());
+    await db.debts.put(next.debts ?? emptyDebts(), "main");
   });
   alert("Respaldo importado.");
 }
@@ -173,7 +188,8 @@ export async function backup(d: Data) {
     [
       JSON.stringify({
         app: "mi-saldo",
-        version: 6,
+        version: 7,
+        debts: d.debts ?? emptyDebts(),
         plan: d.plan ?? emptyPlan(),
         ...d,
         preferences,

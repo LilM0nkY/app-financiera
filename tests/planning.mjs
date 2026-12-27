@@ -126,7 +126,7 @@ try {
   await click("Exportar respaldo");
   const file = await (await download).path();
   const b = JSON.parse(readFileSync(file, "utf8"));
-  assert.equal(b.version, 6);
+  assert.equal(b.version, 7);
   assert.equal(b.plan.budgets.length, 2);
   assert.equal(b.plan.incomes[0].through, "2027-02-04");
   const restored = p.waitForEvent("dialog", (d) =>

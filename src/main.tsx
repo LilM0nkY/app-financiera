@@ -61,7 +61,8 @@ import { Goals, Report, Shortcuts } from "./Goals";
 import { savings } from "./savings";
 import { DailyHome, Planner } from "./Planner";
 import { postIncomes } from "./db";
-import { CreditCard } from "lucide-react";
+import { Loans, LoanHome } from "./Loans";
+import { CreditCard, HandCoins } from "lucide-react";
 import {
   available,
   balances,
@@ -140,14 +141,18 @@ function List({
         const category = categoryFor(d, m.category);
         const payment = linked(d, m.id);
         const goal = d.goals?.find((g) => g.expense === m.id);
-        const Icon = m.url
-          ? CreditCard
-          : m.kind === "Traspaso"
-            ? ArrowLeftRight
-            : m.kind === "Ajuste"
-              ? SlidersHorizontal
-              : Shapes;
-        const incoming = m.kind === "Ingreso";
+        const Icon =
+          m.kind === "Préstamo"
+            ? HandCoins
+            : m.url
+              ? CreditCard
+              : m.kind === "Traspaso"
+                ? ArrowLeftRight
+                : m.kind === "Ajuste"
+                  ? SlidersHorizontal
+                  : Shapes;
+        const incoming =
+          m.kind === "Ingreso" || (m.kind === "Préstamo" && m.amount > 0);
         return (
           <div key={m.id}>
             {all && rows[i - 1]?.date !== m.date && (
@@ -189,8 +194,12 @@ function List({
                     m.kind}
                 </strong>
                 <small>
-                  {m.kind === "Compra"
-                    ? "Crédito · " + category?.name
+                  {m.kind === "Compra" || m.kind === "Saldo inicial"
+                    ? (m.cardLabel ?? "Crédito") +
+                      " · " +
+                      (m.kind === "Saldo inicial"
+                        ? "Saldo inicial"
+                        : category?.name)
                     : (m.description
                         ? (category?.name || m.kind) + " · "
                         : "") + name(m.place)}
@@ -294,6 +303,7 @@ function Home({ d }: { d: Data }) {
         </Link>
       </div>
       <CardHome d={d} show={show} />
+      <LoanHome d={d} show={show} />
       <Shortcuts d={d} show={show} />
       <HomeAccounts data={accounts} show={show} />
       <div className="spread">
@@ -674,6 +684,7 @@ function App() {
           <Route path="/plan/:tab?" element={<Planner d={d} />} />
           <Route path="/metas/:id?" element={<Goals d={d} />} />
           <Route path="/resumen" element={<Report d={d} />} />
+          <Route path="/prestamos/:id?" element={<Loans d={d} />} />
           <Route path="/tarjeta/:mode?/:key?" element={<CardPage d={d} />} />
           <Route path="/cuentas" element={<Accounts d={d} />} />
           <Route path="/cuentas/nueva" element={<NewBill d={d} />} />

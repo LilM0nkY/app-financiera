@@ -28,9 +28,11 @@ import { calendar } from "./credit";
 import { CalendarButton } from "./CalendarButton";
 type Props = { d: Data };
 const path = (r: Due) =>
-  r.bill.id.startsWith("tc:")
-    ? "/tarjeta/factura/" + r.bill.id.slice(3)
-    : "/cuentas/" + r.bill.id + "/" + r.index;
+  r.bill.id.startsWith("loan:")
+    ? "/prestamos/" + r.bill.id.split(":")[1]
+    : r.bill.id.startsWith("tc:")
+      ? "/tarjeta/factura/" + r.bill.id.slice(3)
+      : "/cuentas/" + r.bill.id + "/" + r.index;
 const dateLabel = (r: Due) =>
   r.payment
     ? "Pagada"
