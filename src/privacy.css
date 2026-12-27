@@ -1,0 +1,110 @@
+.protection {
+  padding: 17px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.secureRow,
+.pinActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.secureRow svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.secureRow small {
+  font-size: 12px;
+}
+.pinActions {
+  justify-content: space-between;
+}
+.pinActions button {
+  margin: 5px 0;
+  width: auto;
+}
+.shieldSwitch {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  justify-content: flex-start;
+}
+.shieldSwitch span {
+  margin-left: auto;
+  border-radius: 20px;
+  background: var(--border);
+  padding: 3px;
+  width: 42px;
+  flex: none;
+}
+.shieldSwitch span:before {
+  content: "";
+  display: block;
+  background: white;
+  height: 18px;
+  width: 18px;
+  border-radius: 50%;
+}
+.shieldSwitch[aria-checked="true"] span {
+  background: var(--accent);
+}
+.shieldSwitch[aria-checked="true"] span:before {
+  transform: translateX(18px);
+  background: #08212f;
+}
+.pinScreen {
+  display: grid;
+  place-items: center;
+  min-height: 96svh;
+  text-align: center;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pinScreen section {
+  width: min(100%, 315px);
+}
+.pinScreen input,
+.protection input[inputmode="numeric"] {
+  letter-spacing: 9px;
+  text-align: center;
+  font-size: 23px;
+}
+.pinScreen p,
+.files p,
+.protection form p {
+  margin-top: 10px;
+}
+.pinScreen summary {
+  padding: 15px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.shield {
+  background: #7dd3fc18;
+  color: var(--accent);
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 20px;
+  border-radius: 23px;
+}
+.protection input {
+  min-width: 0;
+  max-width: 100%;
+}
+.protection button:disabled {
+  opacity: 0.45;
+}
+.pinScreen .late,
+.protection .late {
+  color: #fda4af;
+}
+.privacyLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

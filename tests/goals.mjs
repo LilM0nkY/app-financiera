@@ -152,7 +152,7 @@ try {
   await wait("No hay gastos registrados este mes.");
   await click("Inicio");
   await page.getByLabel("Ajustes").click();
-  const file = await download("Exportar respaldo");
+  const file = await download("Exportar JSON sin cifrar");
   const backup = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(backup.version, 8);
   assert.equal(backup.goals.length, 1);

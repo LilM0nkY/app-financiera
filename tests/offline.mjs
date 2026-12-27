@@ -31,7 +31,7 @@ try {
   await p.screenshot({ path: ".qa/full.png" });
   await p.getByLabel("Ajustes").click();
   const download = p.waitForEvent("download");
-  await click("Exportar respaldo");
+  await click("Exportar JSON sin cifrar");
   const file = await (await download).path();
   await click("Historial");
   await p.locator(".entry").first().click();

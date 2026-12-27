@@ -1,6 +1,17 @@
 # Mi saldo
 
-Etapa 8. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 9. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+
+## Privacidad y exportaciones
+
+Abre **Ajustes → Respaldo** antes de activar el bloqueo. Elige **Crear respaldo cifrado**, escribe dos veces una contraseña de 12 caracteres o más y toca **Preparar archivo**. Después toca **Guardar archivo cifrado** y comprueba que el archivo esté en la ubicación elegida. La app puede registrar que se compartió o se inició la descarga, pero no puede comprobar que se haya guardado. Guarda la contraseña por separado. No hay recuperación remota.
+
+- **Bloqueo.** En Ajustes → Privacidad, elige Activar PIN. Elige seis dígitos y confírmalos. Se pedirán al abrir la app, al pasar a segundo plano y tras cinco minutos sin interacción. También puedes usar el candado de Inicio. A partir del quinto intento fallido hay una espera progresiva de 30 segundos a 5 minutos. Para modificar o quitar el PIN debes ingresar el actual. La preferencia para ocultar montos en Inicio es independiente del bloqueo.
+- **Alcance.** El PIN es una barrera visual. No cifra IndexedDB, no usa Face ID ni garantiza que el sistema oculte la vista previa del selector de apps. La versión 9 de la base agrega una tabla local con la preferencia, el verificador del PIN y el control de intentos. La tabla queda fuera del respaldo y se conserva al importar. Si olvidas el PIN, no borres la app. Puedes usar tu última copia en otro dispositivo o navegador.
+- **Importar.** Elige el JSON en Importar respaldo. La app identifica si requiere contraseña y valida el contenido antes de solicitar confirmación. Confirmar reemplaza los datos financieros. Se siguen leyendo las versiones 1 a 8 del JSON. La copia cifrada contiene el mismo JSON v8 dentro de un archivo con formato propio v1. Usa [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey) con AES-GCM de 256 bits, vector de 12 bytes, sal aleatoria de 16 bytes y PBKDF2 con SHA-256 y 600.000 iteraciones.
+- **Excel.** Exporta movimientos o resúmenes de un mes o de todo el historial. Los archivos CSV usan UTF-8 con BOM, punto y coma y pesos enteros. Si Excel muestra una sola columna, importa desde Datos → Desde texto/CSV y selecciona el delimitador. El listado incluye movimientos internos y pagos de tarjeta. Para conocer el gasto usa el resumen mensual. Los CSV no restauran la app. Tanto el CSV como la opción Exportar JSON sin cifrar generan archivos legibles por quien los tenga.
+
+Con la vista previa activa usa `node tests/security.mjs`. Se prueba sin conexión con datos ficticios a 390 px en Edge. Si existe .qa/v8 se prueba la actualización desde la etapa 8.
 
 ## Estadísticas
 
@@ -40,7 +51,7 @@ En un repositorio dedicado, selecciona Settings → Pages → Source → GitHub 
 
 Abre la dirección HTTPS de Pages con Safari en el iPhone, toca Compartir → Agregar a pantalla de inicio y activa Abrir como app web si aparece. Entra desde el icono con internet la primera vez. Espera la confirmación en Ajustes y repite las pruebas en modo avión. El enlace de Windows solo funciona en ese PC.
 
-En Ajustes → Exportar respaldo, elige Guardar en Archivos y selecciona En mi iPhone para mantenerlo local. Si el navegador no permite compartir archivos, se descarga el JSON. No está cifrado. La persistencia depende del navegador. Borrar los datos del sitio puede eliminar los registros.
+En Ajustes → Respaldo, prepara una copia cifrada y elige Guardar en Archivos y selecciona En mi iPhone para mantenerlo local. Si el navegador no permite compartir archivos, se descarga el archivo. La persistencia depende del navegador. Borrar los datos del sitio puede eliminar los registros.
 
 ## Evolución de los datos
 

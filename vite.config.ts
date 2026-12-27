@@ -4,6 +4,11 @@ import { VitePWA } from "vite-plugin-pwa";
 const base = process.env.PAGES_BASE || "/app-financiera/";
 export default defineConfig({
   base,
+  build: {
+    rollupOptions: {
+      output: { manualChunks: { database: ["dexie", "dexie-react-hooks"] } },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

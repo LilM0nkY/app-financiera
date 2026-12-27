@@ -27,7 +27,7 @@ import {
   Check,
 } from "lucide-react";
 import { Back, useSave } from "./Accounts";
-import { savePreferences, backup } from "./db";
+import { savePreferences } from "./db";
 import { displayDate, today, money, kinds, type Data } from "./model";
 import {
   labels,
@@ -507,10 +507,7 @@ export function BackupNotice({
     );
   if (!due) return null;
   return (
-    <button
-      className="backupNotice panel"
-      onClick={() => save(() => backup(d))}
-    >
+    <Link className="backupNotice panel" to="/ajustes?respaldo">
       <CloudDownload size={20} />
       <span>
         Exportar respaldo
@@ -521,6 +518,6 @@ export function BackupNotice({
         </small>
       </span>
       <ChevronRight size={16} />
-    </button>
+    </Link>
   );
 }

@@ -1,5 +1,7 @@
 import { createRoot } from "react-dom/client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
+import { PrivacyGate, PrivacySettings, usePrivacy } from "./Privacy";
+const Files = lazy(() => import("./Files"));
 import {
   HashRouter,
   Routes,
@@ -30,8 +32,7 @@ import {
   Star,
   Shapes,
   Trash2,
-  Download,
-  Upload,
+  LockKeyhole,
   Pencil,
   Eye,
   EyeOff,
@@ -75,7 +76,7 @@ import {
   type Entry,
   type Place,
 } from "./model";
-import { read, savePlace, saveEntry, removeEntry, restore, backup } from "./db";
+import { read, savePlace, saveEntry, removeEntry } from "./db";
 registerSW();
 navigator.storage?.persist?.().catch(() => false);
 async function run(fn: () => Promise<unknown>) {
@@ -227,15 +228,30 @@ function List({
 function Home({ d }: { d: Data }) {
   const accounts = summary(calendar(d), today());
   const { total, byPlace } = balances(d);
-  const [hidden, hide] = useState(false);
+  const { settings, lock, locked } = usePrivacy();
+  const [hidden, hide] = useState(settings.hide);
+  useEffect(() => {
+    if (settings.hide) hide(true);
+  }, [settings.hide, locked]);
   const show = (n: number) => (hidden ? "••••" : money(n));
   return (
     <>
       <header className="spread">
         <h1>Hola, Benji</h1>
-        <Link to="/ajustes" className="circle" aria-label="Ajustes">
-          <Settings size={21} />
-        </Link>
+        <div className="privacyLink">
+          {settings.pin && (
+            <button
+              className="circle"
+              aria-label="Bloquear ahora"
+              onClick={lock}
+            >
+              <LockKeyhole size={18} />
+            </button>
+          )}
+          <Link to="/ajustes" className="circle" aria-label="Ajustes">
+            <Settings size={21} />
+          </Link>
+        </div>
       </header>
       <section className="hero">
         <div>
@@ -609,6 +625,7 @@ function SettingsPage({ d }: { d: Data }) {
   return (
     <>
       <Header title="Ajustes" />
+      <PrivacySettings />
       <CategoryLink />
       <h2>Lugares</h2>
       {d.places.map((p) => (
@@ -616,30 +633,9 @@ function SettingsPage({ d }: { d: Data }) {
       ))}
       <PlaceRow p={{ id: "", name: "", active: true }} d={d} />
       <p>Puedes archivar lugares con saldo cero. Su historial se conserva.</p>
-      <h2>Respaldo</h2>
-      <BackupNotice d={d} settings />
-      <p>
-        Los datos quedan en este navegador. Guarda una copia antes de cambiar de
-        dispositivo o borrar la app. El archivo JSON contiene tus datos sin
-        cifrar.
-      </p>
-      <button className="primary" onClick={() => run(() => backup(d))}>
-        <Download size={18} />
-        Exportar respaldo
-      </button>
-      <label className="import">
-        <Upload size={18} />
-        Importar respaldo
-        <input
-          type="file"
-          accept=".json,application/json"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) run(() => restore(d, file));
-          }}
-        />
-      </label>
+      <Suspense fallback={<p>Abriendo respaldos…</p>}>
+        <Files d={d} />
+      </Suspense>
       <p>
         {ready
           ? "Lista para usar sin internet."
@@ -732,4 +728,8 @@ createRoot(document.getElementById("root")!, {
     document.getElementById("root")!.textContent =
       "No se pudo abrir la app. Recarga sin borrar los datos y comprueba el almacenamiento.";
   },
-}).render(<App />);
+}).render(
+  <PrivacyGate>
+    <App />
+  </PrivacyGate>,
+);

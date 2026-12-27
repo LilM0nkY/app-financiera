@@ -1,4 +1,5 @@
 import type { Closing } from "./statistics";
+import { initialPrivacy, retry, verifier, type Privacy } from "./protection";
 import Dexie, { type Table } from "dexie";
 import { emptyDebts, type Debts, cards } from "./debts";
 import { catchUp, emptyPlan, type Plan } from "./planning";
@@ -24,6 +25,7 @@ const db = new Dexie("mi-saldo") as Dexie & {
   plans: Table<Plan, string>;
   debts: Table<Debts, string>;
   closings: Table<Closing, string>;
+  privacy: Table<Privacy, string>;
 };
 db.version(1).stores({ places: "id", entries: "id,date,place" });
 db.version(2).stores({ bills: "id" });
@@ -37,6 +39,36 @@ db.version(5)
 db.version(6).stores({ plans: "" });
 db.version(7).stores({ debts: "" });
 db.version(8).stores({ closings: "month" });
+db.version(9).stores({ privacy: "" });
+export const readPrivacy = async () =>
+  (await db.privacy.get("local")) ?? initialPrivacy;
+export const hideOnOpen = (hide: boolean) =>
+  db.transaction("rw", db.privacy, async () =>
+    db.privacy.put({ ...(await readPrivacy()), hide }, "local"),
+  );
+export async function checkPin(p: Privacy, input: string, newPin?: string) {
+  if (p.until > Date.now())
+    throw Error(
+      "Espera " +
+        Math.ceil((p.until - Date.now()) / 1000) +
+        " segundos para volver a intentar.",
+    );
+  const ok = !p.pin || (await verifier(input, p.pin.salt)).hash === p.pin.hash;
+  const pin =
+    ok && newPin !== undefined
+      ? newPin
+        ? await verifier(newPin)
+        : undefined
+      : p.pin;
+  await db.transaction("rw", db.privacy, async () => {
+    const current = await readPrivacy();
+    if (current.pin?.hash !== p.pin?.hash || current.until > Date.now())
+      throw Error("Vuelve a intentarlo.");
+    await db.privacy.put({ ...retry(current, ok, Date.now()), pin }, "local");
+  });
+  if (!ok) throw Error("PIN incorrecto. Inténtalo de nuevo.");
+  return pin?.hash;
+}
 export const saveClosing = (d: Data, c: Closing) =>
   change(d, () => db.closings.put(c));
 export const removeClosing = (d: Data, month: string) =>
@@ -152,10 +184,10 @@ export const undo = (d: Data, row: Due) =>
       setPeriod(row, { amount: row.amount, reserved: row.reserved }),
     );
   });
-export async function restore(d: Data, file: File) {
+export async function restore(d: Data, raw: string) {
   let next: Data;
   try {
-    next = decode(await file.text());
+    next = decode(raw);
   } catch {
     throw Error(
       "Archivo inválido o versión incompatible. Se conservaron tus datos.",
@@ -189,28 +221,24 @@ export async function restore(d: Data, file: File) {
   });
   alert("Respaldo importado.");
 }
-export async function backup(d: Data) {
+export function backupText(d: Data) {
   const preferences = {
     ...(d.preferences ?? initialPreferences(today())),
     lastExport: today(),
   };
-  const file = new File(
-    [
-      JSON.stringify({
-        app: "mi-saldo",
-        version: 8,
-        closings: d.closings ?? [],
-        debts: d.debts ?? emptyDebts(),
-        plan: d.plan ?? emptyPlan(),
-        ...d,
-        preferences,
-        card: d.card ?? null,
-        goals: d.goals ?? [],
-      }),
-    ],
-    "respaldo-" + today() + ".json",
-    { type: "application/json" },
-  );
+  return JSON.stringify({
+    app: "mi-saldo",
+    version: 8,
+    closings: d.closings ?? [],
+    debts: d.debts ?? emptyDebts(),
+    plan: d.plan ?? emptyPlan(),
+    ...d,
+    preferences,
+    card: d.card ?? null,
+    goals: d.goals ?? [],
+  });
+}
+export async function sendFile(file: File, d?: Data) {
   let shared = false;
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -227,5 +255,10 @@ export async function backup(d: Data) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
-  await savePreferences(d, preferences);
+  if (d)
+    await savePreferences(d, {
+      ...(d.preferences ?? initialPreferences(today())),
+      lastExport: today(),
+    });
+  return true;
 }

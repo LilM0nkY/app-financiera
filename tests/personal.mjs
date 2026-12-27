@@ -115,6 +115,7 @@ try {
   await click("Historial");
   await click("Veterinaria del jardín");
   await click("Duplicar");
+  await wait("Duplicar movimiento");
   await fill("Monto", "5000");
   await fill("Descripción", "Alimento");
   await click("Guardar");
@@ -172,7 +173,7 @@ try {
   await click("Inicio");
   await label("Ajustes").click();
   const download = p.waitForEvent("download");
-  await click("Exportar respaldo");
+  await click("Exportar JSON sin cifrar");
   const file = await (await download).path();
   const b = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(b.version, 8);

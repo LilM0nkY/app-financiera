@@ -142,7 +142,7 @@ try {
   await wait("$135.000");
   await page.getByLabel("Ajustes", { exact: true }).click();
   const download = page.waitForEvent("download");
-  await click("Exportar respaldo");
+  await click("Exportar JSON sin cifrar");
   const file = await (await download).path();
   const b = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(b.version, 8);
