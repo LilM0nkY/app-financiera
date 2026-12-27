@@ -1,0 +1,173 @@
+.reports {
+  margin-bottom: 16px;
+}
+.tabs.reports button {
+  font-size: 12px;
+  padding: 0 3px;
+  min-width: 0;
+  flex: auto;
+}
+.stats,
+.monthGrid {
+  padding: 6px 16px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.metric,
+.savedMonth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 0;
+}
+.metric + .metric {
+  border-top: 1px solid #ffffff12;
+}
+.metric > :last-child {
+  text-align: right;
+  max-width: 48%;
+}
+.metric small {
+  font-size: 12px;
+  margin: 2px 0 0;
+}
+.statsHint {
+  margin: 12px 0;
+}
+.plot {
+  padding: 17px 14px 2px;
+}
+.legend,
+.legend span,
+.week button span,
+.columns button span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.legend {
+  flex-wrap: wrap;
+  gap: 9px 16px;
+  color: #d4d4d8;
+  font-size: 12px;
+}
+.legend i,
+.week i {
+  display: block;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+}
+.inDot,
+.columns i:first-child {
+  background: #86efac;
+}
+.outDot,
+.columns i:last-child {
+  background: #7dd3fc;
+}
+.columns,
+.week {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.columns {
+  margin-top: 15px;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 39px,
+    #ffffff0b 39px 40px
+  );
+}
+.columns button {
+  border-radius: 12px;
+  flex-direction: column;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 10px 0;
+  min-width: 0;
+}
+.columns button[aria-pressed="true"] {
+  background: #7dd3fc15;
+  color: var(--accent);
+}
+.columns button span {
+  height: 112px;
+  align-items: end;
+  gap: 4px;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+.columns button i {
+  width: 21%;
+  border-radius: 5px 5px 0 0;
+}
+.monthGrid {
+  padding: 16px 4px;
+}
+.week {
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  row-gap: 4px;
+}
+.week button {
+  color: white;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  border-radius: 14px;
+  min-height: 46px;
+  padding-top: 7px;
+}
+.week button[aria-current="date"] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.week button[aria-pressed="true"] {
+  background: #284658;
+}
+.week button span {
+  height: 5px;
+  gap: 2px;
+}
+.week i {
+  width: 5px;
+  height: 5px;
+}
+.monthGrid .legend {
+  margin: 14px 10px 0;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  font-size: 11px;
+}
+.closing {
+  padding-top: 14px;
+}
+.closing strong {
+  display: block;
+  font-size: 30px;
+  letter-spacing: -1px;
+  margin: 4px 0;
+}
+.savedMonth {
+  width: 100%;
+  padding: 16px;
+  margin-bottom: 8px;
+}
+@media (max-width: 360px) {
+  .monthGrid {
+    margin-inline: -12px;
+  }
+  .tabs.reports button {
+    font-size: 11px;
+  }
+  .columns {
+    margin-inline: -8px;
+  }
+}

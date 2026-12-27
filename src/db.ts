@@ -1,3 +1,4 @@
+import type { Closing } from "./statistics";
 import Dexie, { type Table } from "dexie";
 import { emptyDebts, type Debts, cards } from "./debts";
 import { catchUp, emptyPlan, type Plan } from "./planning";
@@ -22,6 +23,7 @@ const db = new Dexie("mi-saldo") as Dexie & {
   preferences: Table<Preferences, string>;
   plans: Table<Plan, string>;
   debts: Table<Debts, string>;
+  closings: Table<Closing, string>;
 };
 db.version(1).stores({ places: "id", entries: "id,date,place" });
 db.version(2).stores({ bills: "id" });
@@ -34,6 +36,11 @@ db.version(5)
   });
 db.version(6).stores({ plans: "" });
 db.version(7).stores({ debts: "" });
+db.version(8).stores({ closings: "month" });
+export const saveClosing = (d: Data, c: Closing) =>
+  change(d, () => db.closings.put(c));
+export const removeClosing = (d: Data, month: string) =>
+  change(d, () => db.closings.delete(month));
 export const saveDebts = (d: Data, debts: Debts) =>
   change(d, () => db.debts.put(debts, "main"));
 // The cursor and every resulting transaction commit together, even across two tabs.
@@ -108,6 +115,7 @@ export const read = () =>
     preferences: await db.preferences.get("main"),
     plan: (await db.plans.get("main")) ?? emptyPlan(),
     debts: (await db.debts.get("main")) ?? emptyDebts(),
+    closings: await db.closings.toArray(),
   }));
 export async function change(snapshot: Data, update: () => Promise<unknown>) {
   await db.transaction("rw", db.tables, async () => {
@@ -155,7 +163,7 @@ export async function restore(d: Data, file: File) {
   }
   if (
     !confirm(
-      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Tarjetas (${cards(next).length}) · Préstamos (${next.debts?.loans.length ?? 0}) · Metas (${next.goals?.length ?? 0}) · Presupuestos (${next.plan?.budgets.length ?? 0}) · Ingresos recurrentes (${next.plan?.incomes.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales. Se registrarán los ingresos programados pendientes hasta hoy. ¿Continuar?`,
+      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Tarjetas (${cards(next).length}) · Préstamos (${next.debts?.loans.length ?? 0}) · Cierres (${next.closings?.length ?? 0}) · Metas (${next.goals?.length ?? 0}) · Presupuestos (${next.plan?.budgets.length ?? 0}) · Ingresos recurrentes (${next.plan?.incomes.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales. Se registrarán los ingresos programados pendientes hasta hoy. ¿Continuar?`,
     )
   )
     return;
@@ -165,6 +173,8 @@ export async function restore(d: Data, file: File) {
     await db.bills.clear();
     await db.cards.clear();
     await db.goals.clear();
+    await db.closings.clear();
+    await db.closings.bulkAdd(next.closings ?? []);
     await db.preferences.put(
       next.preferences ?? initialPreferences(today()),
       "main",
@@ -188,7 +198,8 @@ export async function backup(d: Data) {
     [
       JSON.stringify({
         app: "mi-saldo",
-        version: 7,
+        version: 8,
+        closings: d.closings ?? [],
         debts: d.debts ?? emptyDebts(),
         plan: d.plan ?? emptyPlan(),
         ...d,

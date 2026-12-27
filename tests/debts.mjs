@@ -145,7 +145,7 @@ try {
   await click("Exportar respaldo");
   const file = await (await download).path();
   const b = JSON.parse(readFileSync(file, "utf8"));
-  assert.equal(b.version, 7);
+  assert.equal(b.version, 8);
   assert.equal(b.debts.cards[0].purchases.length, 1);
   assert.equal(b.debts.loans[0].payments.length, 1);
   assert.equal(b.card.changes["2027-01-20"].partials[0].amount, 10000);

@@ -1,3 +1,4 @@
+import { validateClosings, type Closing } from "./statistics";
 import { validateBills, type Bill } from "./bills";
 import { validateCredit, payments, type Card } from "./credit";
 import { cards, loanMoves, validateDebts, type Debts } from "./debts";
@@ -33,6 +34,7 @@ export type Data = {
   preferences?: Preferences;
   plan?: Plan;
   debts?: Debts;
+  closings?: Closing[];
 };
 export const today = () => {
   const d = new Date();
@@ -167,6 +169,7 @@ export function validate(data: Data) {
   validateCredit(data, unique, categories);
   validateGoals(data, unique);
   validatePlan(data, unique);
+  if (data.closings !== undefined) validateClosings(data.closings);
   check(entries.every((m) => !m.favorite || !protectedEntry(data, m.id)));
   const { byPlace } = balances(data);
   check(
@@ -179,13 +182,14 @@ export function decode(raw: string): Data {
   const b = JSON.parse(raw);
   if (
     b?.app !== "mi-saldo" ||
-    ![1, 2, 3, 4, 5, 6, 7].includes(b.version) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8].includes(b.version) ||
     Object.keys(b).length !== b.version + 3 ||
     (b.version >= 3 && !("card" in b)) ||
     (b.version >= 4 && !Array.isArray(b.goals)) ||
     (b.version >= 5 && !b.preferences) ||
     (b.version >= 6 && !b.plan) ||
-    (b.version === 7 && !b.debts)
+    (b.version >= 7 && !b.debts) ||
+    (b.version === 8 && !Array.isArray(b.closings))
   )
     throw Error("Formato o versión incompatible.");
   return validate({
@@ -196,6 +200,7 @@ export function decode(raw: string): Data {
     ...(b.version >= 4 ? { goals: b.goals } : {}),
     ...(b.version >= 5 ? { preferences: b.preferences } : {}),
     ...(b.version >= 6 ? { plan: b.plan } : {}),
-    ...(b.version === 7 ? { debts: b.debts } : {}),
+    ...(b.version >= 7 ? { debts: b.debts } : {}),
+    ...(b.version === 8 ? { closings: b.closings } : {}),
   });
 }

@@ -1,6 +1,19 @@
 # Mi saldo
 
-Etapa 7. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 8. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+
+## Estadísticas
+
+Abre **Inicio → Resumen mensual**. Las flechas cambian el mes y el botón central vuelve al actual.
+
+- **Resumen** conserva el balance y los gastos por categoría. Las compras con tarjeta se contabilizan en la fecha de compra. Pagar la factura no repite el gasto.
+- **Comparar** muestra seis meses de ingresos y gastos. Toca una pareja de barras para consultar sus montos. El selector compara el mes de la cabecera con el anterior o con el mismo mes del año pasado. Usa todos los movimientos registrados en cada período, incluso si el mes actual sigue en curso. Si el valor anterior es cero, solo muestra el cambio en pesos.
+- **Calendario** muestra los movimientos registrados, los vencimientos pendientes, los ingresos programados y los préstamos por cobrar. Toca un día para ver el detalle. Un pago registrado aparece en su fecha de pago. Los importes pendientes aparecen en su vencimiento.
+- **Cierre** guarda una copia del resumen actual o de un mes anterior. Hay una por mes, con fecha, ingresos, gastos e importes y nombres por categoría. El cierre no bloquea cambios. Si corriges los datos, puedes revisar las diferencias antes de reemplazarlo. Eliminar el cierre conserva los movimientos. Los gráficos siempre usan las cifras actuales.
+
+La versión 8 agrega la tabla de cierres en IndexedDB. Los respaldos incluyen estos datos. Se aceptan versiones de la 1 a la 8. Al confirmar la importación se reemplazan todos los datos, incluidos los cierres. Una copia anterior a la versión 8 no contiene cierres.
+
+Con la vista previa activa, ejecuta `node tests/statistics.mjs` para probar en Edge con datos ficticios a 390 px y sin conexión. Si existe .qa/v7 se prueba también la actualización desde esa versión.
 
 ## Prueba en Windows
 

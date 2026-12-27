@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+const Insights = lazy(() => import("./Insights"));
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import {
@@ -406,6 +408,7 @@ function Detail({ d, g }: Props & { g: Goal }) {
 }
 export function Report({ d }: Props) {
   const [selected, select] = useState("");
+  const [tab, setTab] = useState("Resumen");
   const date = selected || today().slice(0, 7) + "-01";
   const { income, expenses, net, groups } = monthly(d, date.slice(0, 7));
   return (
@@ -426,68 +429,83 @@ export function Report({ d }: Props) {
           <ChevronRight />
         </button>
       </div>
-      <section className="panel billinfo balanceMonth">
-        <small>Balance del mes</small>
-        <strong className={net < 0 ? "late" : ""}>{money(net)}</strong>
-        <div>
-          <div>
-            <small>
-              <ArrowDownLeft size={15} />
-              Entró
-            </small>
-            <b className="green">{money(income)}</b>
-          </div>
-          <div>
-            <small>
-              <ArrowUpRight size={15} />
-              Salió
-            </small>
-            <b>{money(expenses)}</b>
-          </div>
-        </div>
-      </section>
-      <h2>Gasto por categoría</h2>
-      {!groups.length && (
-        <p className="emptybill">No hay gastos registrados este mes.</p>
-      )}
-      {groups.map((group) => (
-        <details key={date + group.category} className="panel breakdown">
-          <summary>
-            <span
-              className="reportLabel"
-              style={{ borderColor: categoryFor(d, group.category)?.color }}
-            >
-              {categoryFor(d, group.category)?.name}
-            </span>
-            <b>{money(group.amount)}</b>
-            <ChevronDown size={16} />
-            <progress value={group.amount} max={expenses} />
-          </summary>
-          {group.items.map((m) => (
-            <div className="billhead" key={m.id}>
+      <div className="tabs reports">
+        {["Resumen", "Comparar", "Calendario", "Cierre"].map((x) => (
+          <button key={x} aria-pressed={tab === x} onClick={() => setTab(x)}>
+            {x}
+          </button>
+        ))}
+      </div>
+      {tab !== "Resumen" ? (
+        <Suspense fallback={<p>Cargando estadísticas…</p>}>
+          <Insights tab={tab} date={date} d={d} select={select} />
+        </Suspense>
+      ) : (
+        <>
+          <section className="panel billinfo balanceMonth">
+            <small>Balance del mes</small>
+            <strong className={net < 0 ? "late" : ""}>{money(net)}</strong>
+            <div>
               <div>
-                {m.description ||
-                  m.label ||
-                  linked(d, m.id)?.bill.name ||
-                  d.goals?.find((g) => g.expense === m.id)?.name ||
-                  categoryFor(d, m.category)?.name}
                 <small>
-                  {displayDate(m.date)} ·{" "}
-                  {m.kind === "Compra"
-                    ? (m.cardLabel ?? "Crédito")
-                    : d.places.find((p) => p.id === m.place)?.name}
+                  <ArrowDownLeft size={15} />
+                  Entró
                 </small>
+                <b className="green">{money(income)}</b>
               </div>
-              <b>{money(m.amount)}</b>
+              <div>
+                <small>
+                  <ArrowUpRight size={15} />
+                  Salió
+                </small>
+                <b>{money(expenses)}</b>
+              </div>
             </div>
+          </section>
+          <h2>Gasto por categoría</h2>
+          {!groups.length && (
+            <p className="emptybill">No hay gastos registrados este mes.</p>
+          )}
+          {groups.map((group) => (
+            <details key={date + group.category} className="panel breakdown">
+              <summary>
+                <span
+                  className="reportLabel"
+                  style={{ borderColor: categoryFor(d, group.category)?.color }}
+                >
+                  {categoryFor(d, group.category)?.name}
+                </span>
+                <b>{money(group.amount)}</b>
+                <ChevronDown size={16} />
+                <progress value={group.amount} max={expenses} />
+              </summary>
+              {group.items.map((m) => (
+                <div className="billhead" key={m.id}>
+                  <div>
+                    {m.description ||
+                      m.label ||
+                      linked(d, m.id)?.bill.name ||
+                      d.goals?.find((g) => g.expense === m.id)?.name ||
+                      categoryFor(d, m.category)?.name}
+                    <small>
+                      {displayDate(m.date)} ·{" "}
+                      {m.kind === "Compra"
+                        ? (m.cardLabel ?? "Crédito")
+                        : d.places.find((p) => p.id === m.place)?.name}
+                    </small>
+                  </div>
+                  <b>{money(m.amount)}</b>
+                </div>
+              ))}
+            </details>
           ))}
-        </details>
-      ))}
-      <p>
-        El gasto incluye las compras con tarjeta por el total en la fecha de
-        compra. Se excluyen pagos de tarjeta, traspasos, ajustes, apartados y
-        abonos o retiros de metas.
-      </p>
+          <p>
+            El gasto incluye las compras con tarjeta por el total en la fecha de
+            compra. Se excluyen pagos de tarjeta, traspasos, ajustes, apartados
+            y abonos o retiros de metas.
+          </p>
+        </>
+      )}
     </>
   );
 }
