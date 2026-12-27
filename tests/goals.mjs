@@ -154,7 +154,7 @@ try {
   await page.getByLabel("Ajustes").click();
   const file = await download("Exportar respaldo");
   const backup = JSON.parse(readFileSync(file, "utf8"));
-  assert.equal(backup.version, 5);
+  assert.equal(backup.version, 6);
   assert.equal(backup.goals.length, 1);
   await click("Historial");
   await click("Viaje");

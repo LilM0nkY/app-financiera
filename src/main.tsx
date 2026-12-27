@@ -59,6 +59,8 @@ import { categoryFor, draft, emptyFilters, filterRows } from "./personal";
 import { CardHome, CardPage } from "./Card";
 import { Goals, Report, Shortcuts } from "./Goals";
 import { savings } from "./savings";
+import { DailyHome, Planner } from "./Planner";
+import { postIncomes } from "./db";
 import { CreditCard } from "lucide-react";
 import {
   available,
@@ -254,6 +256,7 @@ function Home({ d }: { d: Data }) {
         </div>
       </section>
       <BackupNotice d={d} />
+      <DailyHome d={d} show={show} />
       <div className="spread">
         <h2>Por lugar</h2>
         <Link className="text" to="/ajustes">
@@ -647,7 +650,10 @@ function Scroll() {
   return null;
 }
 function App() {
-  const [, setDay] = useState(today);
+  const [day, setDay] = useState(today);
+  useEffect(() => {
+    void run(() => postIncomes(day));
+  }, [day]);
   useEffect(() => {
     const refresh = () => setDay(today());
     document.addEventListener("visibilitychange", refresh);
@@ -665,6 +671,7 @@ function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home d={d} />} />
+          <Route path="/plan/:tab?" element={<Planner d={d} />} />
           <Route path="/metas/:id?" element={<Goals d={d} />} />
           <Route path="/resumen" element={<Report d={d} />} />
           <Route path="/tarjeta/:mode?/:key?" element={<CardPage d={d} />} />

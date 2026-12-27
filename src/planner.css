@@ -1,0 +1,153 @@
+.dailyHome {
+  margin-top: 14px;
+  padding: 14px 12px;
+  gap: 9px;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.dailyHome b {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 16px;
+  max-width: 39%;
+}
+.dailyHome small {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.dailyHome > svg {
+  color: var(--muted);
+  flex: none;
+}
+.dailyPanel {
+  padding: 18px 20px 0;
+  background: linear-gradient(110deg, #142f40, #19232f);
+  border: 1px solid #254155;
+  overflow-wrap: anywhere;
+}
+.dailyPanel > small,
+.calculation small {
+  color: #bbd0dd;
+  margin: 0;
+}
+.dailyPanel strong {
+  font-size: clamp(23px, 7.8vw, 34px);
+  letter-spacing: -1px;
+}
+.dailyPanel .text {
+  flex: none;
+}
+.dailyPanel > a {
+  border-top: 1px solid #ffffff20;
+  margin-top: 14px;
+  color: var(--accent);
+  font-size: 13px;
+  justify-content: space-between;
+  border-radius: 0;
+  min-height: 48px;
+}
+.planTabs {
+  margin: 18px 0;
+  gap: 0;
+}
+.planTabs a {
+  font-size: clamp(11px, 3.2vw, 14px);
+  flex: 1;
+  color: var(--muted);
+}
+.planTabs a:first-child {
+  flex: 1.2;
+}
+.planTabs a[aria-current="page"] {
+  color: #08212f;
+  background: var(--accent);
+}
+.calculation {
+  margin-top: 10px;
+}
+.calculation p {
+  color: #c9dfeb;
+  margin: 6px 0 0;
+}
+.limitTotal {
+  margin: 15px 0;
+}
+.limitTotal b {
+  color: var(--text, #f5f5f4);
+  font-size: 19px;
+}
+.budget,
+.recurring {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.budget .billhead,
+.recurring .billhead {
+  gap: 10px;
+}
+.budget .billhead b {
+  margin-left: auto;
+  color: var(--level);
+}
+.budget .billhead small {
+  margin: 0;
+  font-size: 12px;
+}
+.budget .billhead small:last-child {
+  color: var(--level);
+  text-align: right;
+}
+.greenBar {
+  --level: #86efac;
+}
+.yellowBar {
+  --level: #fcd68a;
+}
+.redBar {
+  --level: #fda4af;
+}
+.budget progress {
+  accent-color: var(--level);
+}
+.budget progress::-webkit-progress-value {
+  background: var(--level);
+}
+.budget progress::-moz-progress-bar {
+  background: var(--level);
+}
+.forecastHead select {
+  margin: 0;
+  width: 110px;
+  padding: 11px 8px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.projectionStart {
+  padding: 10px 4px 16px;
+  font-size: 14px;
+}
+.projected {
+  padding: 14px 12px;
+  gap: 8px;
+}
+.projected > div:last-child {
+  margin-left: auto;
+  text-align: right;
+  max-width: 47%;
+  flex-shrink: 0;
+}
+.projected > div:last-child b {
+  display: block;
+  max-width: none;
+}
+.recurring .actions {
+  margin-top: 12px;
+}
+.recurring b {
+  flex-shrink: 0;
+  max-width: 50%;
+}

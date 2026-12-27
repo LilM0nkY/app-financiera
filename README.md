@@ -1,6 +1,6 @@
 # Mi saldo
 
-Etapa 5. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 6. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
 
 ## Prueba en Windows
 
@@ -78,3 +78,15 @@ Para probar en Edge usa `node tests/goals.mjs` con la vista previa activa. Si ex
 - La versión 5 de IndexedDB añade una tabla de preferencias. La importación acepta respaldos de las versiones 1 a 5. Importar sustituye todos los datos y las preferencias después de confirmar. Exporta una copia actual antes de importar una anterior.
 
 Para comprobar la etapa en Edge, usa `node tests/personal.mjs` con la vista previa en ejecución. Si existe una compilación de la etapa anterior en .qa/v4, la prueba verifica también la actualización con datos ficticios.
+
+## Planificación
+
+En Inicio toca Planificación. La etapa 6 conserva la navegación inferior y agrega una tabla a IndexedDB. El respaldo v6 incluye límites, programaciones y la última fecha procesada de cada ingreso. Se pueden importar las versiones anteriores. Importar reemplaza los datos actuales después de confirmar.
+
+- **Presupuestos.** Elige el mes y define un límite por categoría. El gasto usa las mismas reglas que Resumen mensual, incluidas las compras completas con tarjeta. El límite cambia a amarillo al llegar al 70 % y a rojo al llegar al 90 %. Toca el límite para ajustarlo o eliminarlo. Puedes copiar los que falten del mes anterior. El presupuesto no reserva dinero.
+- **Ingresos.** Programa el primer depósito que todavía no hayas registrado, su lugar, categoría, importe y frecuencia mensual, semanal o cada 14 días. Cuando falta el día del mes, se usa el último y se recupera el día original después. Si la primera fecha ya pasó, la app pide confirmación antes de generar el historial pendiente. Pausar omite los días de pausa anteriores a la reanudación.
+- **Registro automático.** La app revisa las fechas al abrir, volver al primer plano o cambiar de día mientras está activa. No verifica abonos bancarios ni necesita ejecutarse en segundo plano. Revisa los importes en Historial si el ingreso real cambia. Corregir o borrar un movimiento generado no modifica la programación ni lo vuelve a crear. Eliminar la programación conserva los movimientos.
+- **Gasto diario.** Se toma el disponible actual, que ya descuenta metas, apartados y pagos del mes o atrasados sin cubrir. Si el próximo ingreso cae en un mes posterior, también se descuenta la parte sin reservar de los pagos que vencen antes de ese ingreso. El resultado se divide desde hoy hasta el día anterior al próximo ingreso, o hasta fin de mes si no hay ninguno. Se redondea hacia abajo. Si falta dinero, se muestran cero pesos y el déficit.
+- **Proyección.** Parte del saldo total registrado, incorpora ingresos recurrentes futuros y descuenta vencimientos pendientes, incluidos atrasos, cuotas y facturas de tarjeta. Si coinciden fechas, los ingresos se aplican primero. No resta metas, apartados ni presupuestos porque no son salidas de dinero. No estima compras futuras. Los movimientos manuales ya guardados forman parte del saldo inicial. Usa las programaciones para ingresos aún no recibidos.
+
+Con la vista previa activa ejecuta `node tests/planning.mjs`. La prueba usa un perfil temporal de Edge, simula varios meses y verifica que no se repitan ingresos al abrir dos ventanas. Si hay una compilación anterior en .qa/v5, comprueba también la migración.
