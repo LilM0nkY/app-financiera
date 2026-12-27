@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="air" x2=".18" y2="1"><stop stop-color="#71cafa"/><stop offset=".66" stop-color="#c4edff"/><stop offset="1" stop-color="#ffe6b6"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#fff5b8"/><stop offset=".4" stop-color="#fffad7" stop-opacity=".65"/><stop offset="1" stop-color="#fff9e4" stop-opacity="0"/></radialGradient>
+ <linearGradient id="snow" x2=".75" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#bbdef6"/></linearGradient>
+ <linearGradient id="rock" x2=".12" y2="1"><stop stop-color="#235880"/><stop offset="1" stop-color="#76badb"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#b3e7fa"/><stop offset=".5" stop-color="#61b7df"/><stop offset="1" stop-color="#347eb6"/></linearGradient>
+ <linearGradient id="mist"><stop stop-color="#82d5ff"/><stop offset=".27" stop-color="#8bd9ff"/><stop offset=".61" stop-color="#9cddff" stop-opacity="0"/></linearGradient>
+ <path id="fir" d="M0 0l-3.2 10 1.6-.5-3.5 7.6 2.5-1.1-4.2 8.4 3.6-1.1-5.1 8.4 7-1V35h2.6v-4.3l7 1-5.1-8.4 3.6 1.1L2.6 16l2.5 1.1-3.5-7.6 1.6.5Z"/>
+ <g id="ridge"><use href="#fir" transform="scale(.4)"/><use href="#fir" transform="translate(5 -6) scale(.6)"/><use href="#fir" transform="translate(9 -2) scale(.42)"/><use href="#fir" transform="translate(15 -9) scale(.7)"/><use href="#fir" transform="translate(22 -5) scale(.55)"/><use href="#fir" transform="translate(27 -12) scale(.75)"/><use href="#fir" transform="translate(33 -4) scale(.55)"/></g>
+</defs>
+<path fill="url(#air)" d="M0 0H400V200H0Z"/>
+<circle cx="286" cy="65" r="99" fill="url(#light)"/>
+<circle cx="286" cy="65" r="29" fill="#fffade"/>
+<path fill="white" opacity=".46" d="M155 54h83l-19-2-10-4-15 3-15-1zm112 14h58l-14-3-9 1-18-1zm75-43h80v-5l-32-2-6 2-21-1z"/>
+<path fill="none" stroke="#225572" stroke-width="1.3" stroke-linecap="round" d="M229 32q5-1 8 3 2-5 8-6m-33 13q4 0 6 3 1-4 6-5m22-19q3 0 5 2 1-3 5-4"/>
+<path fill="#93c5e0" d="M0 144l173-37 24-17 19 5 18-14 29 15 18-13 11 3 36-23 13-1 59-26v129H0"/>
+<path fill="#6fa6cb" d="M115 157l86-45 12 1 23-16 14 6 11-7 13 3 19-25 7 5 10-12 22 18 29-24 10 3 29-32v129Z"/>
+<path fill="url(#rock)" d="M158 162l79-43 24-5 35-23 14-5 13-17 11-4 18-25 6 7 8 3 10 14 10-4 14 9v96Z"/>
+<path fill="#a1d0ee" d="M352 40l-18 25-11 4-13 17-14 5-35 23 46-14 13-10 8 1 11-15 4 1z"/>
+<path fill="url(#snow)" d="M352 40l-18 25-11 4-13 17-14 5-10 7 24-9 14-12-2 7 10-12 6 1 8-13 6-6 5 13 1-11 11 14-3-11 10 5-10-14-8-3Z"/>
+<path fill="#22547d" opacity=".77" d="M352 56l6 25-12 16 15-9 2-7 21 11-27-25zm-21 27-16 22-23 11 37-8 5-14 11-14Z"/>
+<path fill="#518bb3" d="M60 94l162 28 42 22 44-23 29-6 37-24 26-3v80H60Z"/>
+<path fill="#376f99" d="M78 110l130 23 39 11 16 5 47-15 38-20 52-17v67H78Z"/>
+<path fill="url(#water)" d="M100 150H400V200H100Z"/>
+<path fill="#328ab3" opacity=".65" d="M215 151h107l-29 4 14 1-31 3-37-2 8-2zM220 170h64l-45 3zm33 14h91l-36 2h-67Z"/>
+<path stroke="#fff7d5" opacity=".82" stroke-linecap="round" d="M265 153h16m6 0h18m-30 3h18m-6 3h21m-48 4h29m5 1h4m-56 5h20m14 1h15m-29 6h45m-64 8h32m7 6h17m-83-10h9"/>
+<path fill="#225a7d" d="M366 118l34-13v54l-91-4-31-5 29-6 18-11Z"/>
+<g fill="#225a7d"><use href="#ridge" transform="translate(315 139) scale(.62)"/><use href="#ridge" transform="translate(331 132) scale(.72)"/><use href="#ridge" transform="translate(350 121)"/><use href="#ridge" transform="translate(378 105)"/></g>
+<path fill="#123d5a" d="M400 122v78H222l74-16 22-11 30-6 9-16 27-9Z"/>
+<g fill="#123d5a"><use href="#ridge" transform="translate(306 171) scale(.8)"/><use href="#ridge" transform="translate(336 153)"/><use href="#fir" transform="translate(370 114) scale(1.4)"/><use href="#fir" transform="translate(385 82) scale(2.3)"/><use href="#fir" transform="translate(399 96) scale(2)"/></g>
+<path fill="#082a44" d="M400 160v40H285l44-15 29-4 12-16Z"/>
+<g fill="#082a44"><use href="#ridge" transform="translate(325 175)"/><use href="#fir" transform="translate(366 130) scale(1.7)"/><use href="#fir" transform="translate(392 119) scale(2.6)"/></g>
+<path fill="url(#mist)" d="M0 0H400V200H0Z"/>
+</svg>

@@ -43,7 +43,12 @@ export function DailyHome({
 }: Props & { show: (n: number) => string }) {
   const info = daily(d, today());
   return (
-    <Link className="dailyHome panel" to="/plan">
+    <Link
+      className={
+        "dailyHome panel" + (show(info.amount).length > 10 ? " longDaily" : "")
+      }
+      to="/plan"
+    >
       <span className="icon">
         <CalendarRange size={20} />
       </span>

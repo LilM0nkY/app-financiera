@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 const Insights = lazy(() => import("./Insights"));
 import { useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Target,
   ChartNoAxesColumn,
@@ -408,7 +408,11 @@ function Detail({ d, g }: Props & { g: Goal }) {
 }
 export function Report({ d }: Props) {
   const [selected, select] = useState("");
-  const [tab, setTab] = useState("Resumen");
+  const [query, setQuery] = useSearchParams();
+  const tabs = ["Resumen", "Comparar", "Calendario", "Cierre"];
+  const active = query.get("tab") ?? "Resumen";
+  const tab = tabs.includes(active) ? active : "Resumen";
+  const setTab = (tab: string) => setQuery({ tab }, { replace: true });
   const date = selected || today().slice(0, 7) + "-01";
   const { income, expenses, net, groups } = monthly(d, date.slice(0, 7));
   return (
@@ -430,7 +434,7 @@ export function Report({ d }: Props) {
         </button>
       </div>
       <div className="tabs reports">
-        {["Resumen", "Comparar", "Calendario", "Cierre"].map((x) => (
+        {tabs.map((x) => (
           <button key={x} aria-pressed={tab === x} onClick={() => setTab(x)}>
             {x}
           </button>

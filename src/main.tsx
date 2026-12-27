@@ -17,6 +17,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { registerSW } from "virtual:pwa-register";
 import {
   House,
+  LayoutGrid,
+  LayoutDashboard,
   Plus,
   History,
   Settings,
@@ -77,6 +79,10 @@ import {
   type Place,
 } from "./model";
 import { read, savePlace, saveEntry, removeEntry } from "./db";
+import { readLayout } from "./db";
+import type { Layout } from "./layout";
+import { QuickLinks, Menu, Customize } from "./Customize";
+import "./design.css";
 registerSW();
 navigator.storage?.persist?.().catch(() => false);
 async function run(fn: () => Promise<unknown>) {
@@ -157,7 +163,14 @@ function List({
         return (
           <div key={m.id}>
             {all && rows[i - 1]?.date !== m.date && (
-              <h2>{displayDate(m.date)}</h2>
+              <h2 className="historyDay">
+                <span>{displayDate(m.date)}</span>
+                <small>
+                  {new Date(m.date + "T12:00:00").toLocaleDateString("es-CL", {
+                    weekday: "long",
+                  })}
+                </small>
+              </h2>
             )}
             <Link
               className="entry panel"
@@ -225,7 +238,7 @@ function List({
     </>
   );
 }
-function Home({ d }: { d: Data }) {
+function Home({ d, layout }: { d: Data; layout: Layout }) {
   const accounts = summary(calendar(d), today());
   const { total, byPlace } = balances(d);
   const { settings, lock, locked } = usePrivacy();
@@ -234,10 +247,75 @@ function Home({ d }: { d: Data }) {
     if (settings.hide) hide(true);
   }, [settings.hide, locked]);
   const show = (n: number) => (hidden ? "••••" : money(n));
+  const content = {
+    places: (
+      <>
+        <div className="spread">
+          <h2>Por lugar</h2>
+          <Link className="text" to="/ajustes">
+            Editar
+          </Link>
+        </div>
+        <section
+          className={
+            d.places.some(
+              (p) => p.active && show(byPlace.get(p.id)!).length > 9,
+            )
+              ? "places largeBalances"
+              : "places"
+          }
+        >
+          {d.places
+            .filter((p) => p.active)
+            .map((p) => {
+              const Icon = placeIcon(p.id);
+              return (
+                <Link
+                  key={p.id}
+                  to={"/agregar/ajuste/" + p.id}
+                  className="panel place"
+                >
+                  <span className="icon">
+                    <Icon size={20} />
+                  </span>
+                  <small>{p.name}</small>
+                  <strong>{show(byPlace.get(p.id)!)}</strong>
+                </Link>
+              );
+            })}
+        </section>
+      </>
+    ),
+    recent: (
+      <>
+        <div className="spread">
+          <h2>Últimos movimientos</h2>
+          <Link to="/historial" className="text">
+            Ver todos
+          </Link>
+        </div>
+        <List d={d} hidden={hidden} />
+      </>
+    ),
+    daily: <DailyHome d={d} show={show} />,
+    bills: <HomeAccounts data={accounts} show={show} />,
+    credit: <CardHome d={d} show={show} />,
+    loans: <LoanHome d={d} show={show} />,
+    goals: <Shortcuts d={d} show={show} />,
+  };
   return (
-    <>
+    <div className={"dashboard" + (layout.compact ? " dense" : "")}>
       <header className="spread">
-        <h1>Hola, Benji</h1>
+        <div>
+          <small className="today">
+            {new Date(today() + "T12:00:00").toLocaleDateString("es-CL", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+          </small>
+          <h1>Hola, Benji</h1>
+        </div>
         <div className="privacyLink">
           {settings.pin && (
             <button
@@ -248,12 +326,20 @@ function Home({ d }: { d: Data }) {
               <LockKeyhole size={18} />
             </button>
           )}
+          <Link to="/menu" className="circle" aria-label="Menú">
+            <LayoutGrid size={20} />
+          </Link>
           <Link to="/ajustes" className="circle" aria-label="Ajustes">
             <Settings size={21} />
           </Link>
         </div>
       </header>
-      <section className="hero">
+      <section
+        data-scenery={layout.style}
+        className={
+          "hero scenery" + (show(total).length > 11 ? " longTotal" : "")
+        }
+      >
         <div>
           Saldo total{" "}
           <button
@@ -266,7 +352,7 @@ function Home({ d }: { d: Data }) {
         <strong
           style={{
             fontSize:
-              "min(42px," +
+              "min(41px," +
               145 / show(total).length +
               "vw," +
               570 / show(total).length +
@@ -281,55 +367,20 @@ function Home({ d }: { d: Data }) {
         </div>
       </section>
       <BackupNotice d={d} />
-      <DailyHome d={d} show={show} />
-      <div className="spread">
-        <h2>Por lugar</h2>
-        <Link className="text" to="/ajustes">
-          Editar
-        </Link>
-      </div>
-      <section className="places">
-        {d.places
-          .filter((p) => p.active)
-          .map((p) => {
-            const Icon = placeIcon(p.id);
-            return (
-              <Link
-                key={p.id}
-                to={"/agregar/ajuste/" + p.id}
-                className="panel place"
-              >
-                <span className="icon">
-                  <Icon size={20} />
-                </span>
-                <small>{p.name}</small>
-                <strong>{show(byPlace.get(p.id)!)}</strong>
-              </Link>
-            );
-          })}
-      </section>
-      <div className="actions">
-        <Link to="/agregar/traspaso">
-          <ArrowLeftRight size={18} />
-          Traspasar
-        </Link>
-        <Link to="/agregar/ajuste">
-          <SlidersHorizontal size={17} />
-          Ajustar saldo
-        </Link>
-      </div>
-      <CardHome d={d} show={show} />
-      <LoanHome d={d} show={show} />
-      <Shortcuts d={d} show={show} />
-      <HomeAccounts data={accounts} show={show} />
-      <div className="spread">
-        <h2>Últimos movimientos</h2>
-        <Link to="/historial" className="text">
-          Ver todos
-        </Link>
-      </div>
-      <List d={d} hidden={hidden} />
-    </>
+
+      <QuickLinks layout={layout} />
+      {layout.order
+        .filter((k) => !layout.hidden.includes(k))
+        .map((k) => (
+          <div key={k} data-block={k}>
+            {content[k]}
+          </div>
+        ))}
+      <Link className="editLayout" to="/personalizar">
+        <LayoutDashboard size={17} />
+        Personalizar Inicio
+      </Link>
+    </div>
   );
 }
 function Editor({ d }: { d: Data }) {
@@ -613,6 +664,13 @@ function PlaceRow({ p, d }: { p: Place; d: Data }) {
   );
 }
 function SettingsPage({ d }: { d: Data }) {
+  const { search } = useLocation();
+  useEffect(() => {
+    if (search === "?lugares")
+      requestAnimationFrame(() =>
+        document.getElementById("lugares")?.scrollIntoView(),
+      );
+  }, [search]);
   const [ready, setReady] = useState(false);
   const [persist, setPersist] = useState(false);
   useEffect(() => {
@@ -625,9 +683,14 @@ function SettingsPage({ d }: { d: Data }) {
   return (
     <>
       <Header title="Ajustes" />
+      <Link className="panel featureLink" to="/personalizar">
+        <LayoutDashboard size={19} />
+        Personalizar Inicio
+        <ChevronRight size={17} />
+      </Link>
       <PrivacySettings />
       <CategoryLink />
-      <h2>Lugares</h2>
+      <h2 id="lugares">Lugares</h2>
       {d.places.map((p) => (
         <PlaceRow key={p.id + p.name} p={p} d={d} />
       ))}
@@ -652,6 +715,14 @@ function Scroll() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      document.querySelector("main.appView")?.animate?.(
+        [
+          { opacity: 0.92, transform: "translateY(4px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 175, easing: "ease-out" },
+      );
   }, [pathname]);
   return null;
 }
@@ -670,13 +741,16 @@ function App() {
     };
   }, []);
   const d = useLiveQuery(read);
-  if (!d) return <p>Abriendo tus datos…</p>;
+  const layout = useLiveQuery(readLayout);
+  if (!d || !layout) return <p>Abriendo tus datos…</p>;
   return (
     <HashRouter>
       <Scroll />
-      <main>
+      <main className="appView">
         <Routes>
-          <Route path="/" element={<Home d={d} />} />
+          <Route path="/" element={<Home d={d} layout={layout} />} />
+          <Route path="/menu" element={<Menu />} />
+          <Route path="/personalizar" element={<Customize layout={layout} />} />
           <Route path="/plan/:tab?" element={<Planner d={d} />} />
           <Route path="/metas/:id?" element={<Goals d={d} />} />
           <Route path="/resumen" element={<Report d={d} />} />
@@ -705,7 +779,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
-      <nav>
+      <nav aria-label="Principal">
         <NavLink to="/">
           <House />
           Inicio

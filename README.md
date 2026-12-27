@@ -1,6 +1,22 @@
 # Mi saldo
 
-Etapa 9. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 10. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+
+## Diseño y personalización
+
+En Inicio toca el botón de cuatro cuadros junto a Ajustes. Desde **Menú** puedes buscar secciones por nombre y abrir directamente el calendario, las comparaciones, el cierre mensual o los respaldos. La barra inferior mantiene Inicio, Agregar e Historial.
+
+En **Personalizar Inicio**, disponible en el menú, al final de Inicio y en Ajustes, puedes hacer lo siguiente.
+
+- Elige Cordillera, Atardecer o Simple para la tarjeta del saldo.
+- Toca los cuatro accesos para elegir sus destinos. Si eliges uno que ya está en otra posición, ambos intercambian lugar.
+- Usa las flechas para mover las siete secciones y el ojo para ocultarlas o mostrarlas. Los importes ocultos siguen contando en el saldo disponible. El saldo principal, los accesos y el recordatorio de respaldo se mantienen fuera de este orden.
+- Activa Vista compacta para ver más información en pantallas pequeñas. Las animaciones se desactivan al usar Reducir movimiento.
+- Guarda con la marca de verificación superior o con **Guardar diseño**. Volver descarta los cambios pendientes. Para regresar al diseño inicial, toca **Restablecer diseño original** y guarda.
+
+La versión 10 de IndexedDB agrega la tabla local `layout`. Esta preferencia pertenece al dispositivo, como la privacidad. No se exporta ni se reemplaza al importar los datos financieros. Los respaldos anteriores siguen siendo compatibles.
+
+Con la vista previa activa, ejecuta `node tests/layout.mjs` en Windows. La prueba usa Edge sin conexión a 320, 375, 390 y 430 px. Si existe .qa/v9, comprueba también la actualización desde la etapa 9.
 
 ## Privacidad y exportaciones
 

@@ -1,5 +1,6 @@
 import type { Closing } from "./statistics";
 import { initialPrivacy, retry, verifier, type Privacy } from "./protection";
+import { defaults, validLayout, type Layout } from "./layout";
 import Dexie, { type Table } from "dexie";
 import { emptyDebts, type Debts, cards } from "./debts";
 import { catchUp, emptyPlan, type Plan } from "./planning";
@@ -26,6 +27,7 @@ const db = new Dexie("mi-saldo") as Dexie & {
   debts: Table<Debts, string>;
   closings: Table<Closing, string>;
   privacy: Table<Privacy, string>;
+  layout: Table<Layout, string>;
 };
 db.version(1).stores({ places: "id", entries: "id,date,place" });
 db.version(2).stores({ bills: "id" });
@@ -40,6 +42,15 @@ db.version(6).stores({ plans: "" });
 db.version(7).stores({ debts: "" });
 db.version(8).stores({ closings: "month" });
 db.version(9).stores({ privacy: "" });
+db.version(10).stores({ layout: "" });
+export const readLayout = async () => {
+  const value = await db.layout.get("local");
+  return value && validLayout(value) ? value : defaults;
+};
+export const saveLayout = (value: Layout) => {
+  if (!validLayout(value)) throw Error("Revisa los accesos y las secciones.");
+  return db.layout.put(value, "local");
+};
 export const readPrivacy = async () =>
   (await db.privacy.get("local")) ?? initialPrivacy;
 export const hideOnOpen = (hide: boolean) =>
