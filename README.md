@@ -4,6 +4,8 @@ Etapa 12. App personal en React, TypeScript y Vite. Los movimientos solo se guar
 
 ## Uso diario
 
+En Agregar → Gasto, elige el primer lugar y toca Combinar métodos. Indica cuánto sale de cada uno. El último cubre el resto. Al elegir crédito, ajusta las cuotas de cada tarjeta y revisa las fechas. El total ingresado se reparte en pesos enteros sin añadir intereses. El historial muestra un solo gasto. Desde la tarjeta también puedes abrirlo para editar o borrar el conjunto. Los pagos de facturas mantienen sus protecciones. La opción también está disponible al registrar una previsión.
+
 En Agregar, toca una categoría y un lugar. El último lugar usado en un gasto, ingreso o pago de cuenta queda seleccionado si sigue activo. Editar un movimiento anterior no cambia esta preferencia. Solo se guarda en el dispositivo y se limpia al importar un respaldo.
 
 El botón Pagar registra la cuenta directamente desde el lugar y en la fecha que ves. Puedes deshacer el pago desde el detalle. Volver recupera los filtros del historial o la fecha del calendario durante la sesión. Las tarjetas y préstamos sin configurar se encuentran en Menú.
@@ -147,7 +149,7 @@ Para comprobar la etapa en Edge, usa `node tests/personal.mjs` con la vista prev
 Desde Menú → Gastos previstos y simulador puedes activar el gasto diario. También se activa automáticamente al guardar un gasto previsto. Si lo activas manualmente se mantiene hasta que lo desactives. Si se activa al guardar una previsión, se oculta cuando ya no quedan previsiones de hoy o futuras. Desactivarlo conserva las previsiones y deja funcionando las cuentas, los presupuestos y los ingresos recurrentes.
 
 - **Prever un gasto.** Indica nombre, monto y día. Aparece en Calendario y Proyección mientras esté activo. Solo reduce la estimación diaria si cae dentro de su período. No cambia los saldos reales. Usa Registrar al pagar para reemplazarlo por un gasto desde un lugar, o Quitar si ya ingresaste el movimiento por otra vía. Evita repetir cuentas o cuotas.
-- **Simular un gasto.** Calcula una compra de hoy sin guardarla. Puedes combinar lugares y tarjetas. El último método cubre el resto. Cada tarjeta se calcula en un pago sin intereses. Si simulas desde una previsión, se excluye esa previsión del cálculo para evitar contarla dos veces.
+- **Simular un gasto.** Calcula una compra de hoy sin guardarla. Puedes combinar lugares y tarjetas. El último método cubre el resto. Puedes indicar las cuotas de cada tarjeta. La app reparte el monto indicado sin sumar intereses. Si simulas desde una previsión, se excluye esa previsión del cálculo para evitar contarla dos veces.
 - **Respaldo.** El plan admite los campos opcionales enabled y expenses en IndexedDB y en los respaldos. Los respaldos anteriores siguen siendo válidos.
 
 - **Presupuestos.** Elige el mes y define un límite por categoría. El gasto usa las mismas reglas que Resumen mensual, incluidas las compras completas con tarjeta. El límite cambia a amarillo al llegar al 70 % y a rojo al llegar al 90 %. Toca el límite para ajustarlo o eliminarlo. Puedes copiar los que falten del mes anterior. El presupuesto no reserva dinero.

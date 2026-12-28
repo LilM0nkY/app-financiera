@@ -1,3 +1,5 @@
+import { cycle } from "./credit";
+import { allocate, validParts, type Part } from "./payments";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Calculator, Plus, CalendarDays, ChevronRight } from "lucide-react";
@@ -6,7 +8,7 @@ import { useDefaultPlace } from "./Daily";
 import { savePlan } from "./db";
 import { displayDate, money, today, type Data } from "./model";
 import { emptyPlan, planningActive, type PlannedExpense } from "./planning";
-import { paymentMethods, simulateExpense, type Part } from "./simulation";
+import { paymentMethods, simulateExpense } from "./simulation";
 
 export function Expenses({ d }: { d: Data }) {
   const plan = d.plan ?? emptyPlan(),
@@ -183,110 +185,30 @@ export function ExpenseSimulator({ d }: { d: Data }) {
   const [selected, choose] = useState<Part[]>([
     { key: "place:" + last, amount: 0 },
   ]);
-  const rest =
-    amount - selected.slice(0, -1).reduce((sum, p) => sum + p.amount, 0);
-  const parts = selected.map((p, i) =>
-    i === selected.length - 1 ? { ...p, amount: rest } : p,
-  );
+  const parts = allocate(selected, amount);
   const valid =
-    amount > 0 &&
-    parts.every((p) => p.amount > 0 && methods.some((m) => m.key === p.key)) &&
-    parts.length > 0;
+    validParts(parts, amount) &&
+    parts.every((p) => methods.some((m) => m.key === p.key));
   const result = valid
     ? simulateExpense(d, today(), amount, parts, item?.id)
     : null;
-  function change(index: number, part: Part) {
-    choose(selected.map((p, i) => (i === index ? part : p)));
-  }
+
   return (
     <>
       <Back title="Simular un gasto" to="/plan" />
       <p>
-        {item ? item.name + " · " : ""}Simulación para hoy. El crédito se
-        calcula en un pago sin intereses.
+        {item ? item.name + " · " : ""}Simulación para hoy. Las cuotas se
+        calculan sin intereses.
       </p>
       <Amount title="Total de la compra" value={amount} set={setAmount} />
       <h2>¿Cómo pagarías?</h2>
-      {parts.map((p, i) => (
-        <section key={i} className="panel payPart">
-          <div className="billhead">
-            <select
-              aria-label={"Método " + (i + 1)}
-              value={p.key}
-              onChange={(e) =>
-                change(i, { key: e.target.value, amount: p.amount })
-              }
-            >
-              {methods
-                .filter(
-                  (m) => m.key === p.key || !parts.some((x) => x.key === m.key),
-                )
-                .map((m) => (
-                  <option key={m.key} value={m.key}>
-                    {m.name}
-                    {m.card && !m.name.toLowerCase().includes("crédito")
-                      ? " · Crédito"
-                      : ""}
-                  </option>
-                ))}
-            </select>
-            {parts.length > 1 && (
-              <button
-                className="text"
-                aria-label={"Quitar método " + (i + 1)}
-                onClick={() => choose(selected.filter((_, n) => i !== n))}
-              >
-                Quitar
-              </button>
-            )}
-          </div>
-          {methods
-            .filter((m) => m.key === p.key)
-            .map((m) => (
-              <small key={m.key}>
-                {m.card ? "Cupo actual" : "Saldo actual"} · {money(m.balance)}
-              </small>
-            ))}
-          {i < parts.length - 1 ? (
-            <Amount
-              title={"Monto con " + methods.find((m) => m.key === p.key)?.name}
-              value={p.amount}
-              set={(amount) => change(i, { ...p, amount })}
-            />
-          ) : parts.length > 1 ? (
-            <div className="billhead">
-              <small>Resto automático</small>
-              <b>{money(Math.max(0, rest))}</b>
-            </div>
-          ) : null}
-        </section>
-      ))}
-      {parts.length < methods.length && (
-        <button
-          className="text wide"
-          onClick={() => {
-            const next = methods.find(
-              (m) => !parts.some((p) => p.key === m.key),
-            )!;
-            choose([
-              ...selected.map((p, i) =>
-                i === selected.length - 1 ? { ...p, amount: 0 } : p,
-              ),
-              { key: next.key, amount: 0 },
-            ]);
-          }}
-        >
-          <Plus size={17} />
-          Combinar otro método
-        </button>
-      )}
-      {amount > 0 && !valid && (
-        <p className="late">
-          {rest <= 0
-            ? "Deja una parte del total para el último método."
-            : "Indica cuánto pagarías con cada método."}
-        </p>
-      )}
+      <PaymentFields
+        methods={methods}
+        amount={amount}
+        date={today()}
+        selected={selected}
+        choose={choose}
+      />
       {result && (
         <section className="panel simulationResult" aria-live="polite">
           <small>Disponible después de la compra</small>
@@ -313,7 +235,8 @@ export function ExpenseSimulator({ d }: { d: Data }) {
               </div>
               {r.due && (
                 <small>
-                  Pago de {money(r.amount)} el {displayDate(r.due)}
+                  {r.count > 1 ? "Primer pago de " : "Pago de "}
+                  {money(r.first)} el {displayDate(r.due)}
                 </small>
               )}
               {r.left < 0 && (
@@ -335,11 +258,155 @@ export function ExpenseSimulator({ d }: { d: Data }) {
           )}
           {result.credit > 0 && (
             <small>
-              El crédito reduce tu cupo. Solo baja el disponible si vence este
-              mes.
+              El crédito reduce tu cupo. Solo las cuotas que vencen este mes
+              bajan el disponible.
             </small>
           )}
         </section>
+      )}
+    </>
+  );
+}
+
+export function PaymentFields({
+  methods,
+  amount,
+  date,
+  selected,
+  choose,
+}: {
+  methods: ReturnType<typeof paymentMethods>;
+  amount: number;
+  date: string;
+  selected: Part[];
+  choose: (parts: Part[]) => void;
+}) {
+  const parts = allocate(selected, amount);
+  const rest = parts[parts.length - 1].amount;
+  function change(index: number, part: Part) {
+    choose(selected.map((p, i) => (i === index ? part : p)));
+  }
+  return (
+    <>
+      {parts.map((p, i) => {
+        const method = methods.find((m) => m.key === p.key);
+        const count = p.count ?? 1;
+        return (
+          <section key={i} className="panel payPart">
+            <div className="billhead">
+              <select
+                aria-label={"Método " + (i + 1)}
+                value={p.key}
+                onChange={(e) =>
+                  change(i, { key: e.target.value, amount: p.amount })
+                }
+              >
+                {methods
+                  .filter(
+                    (m) =>
+                      m.key === p.key || !parts.some((x) => x.key === m.key),
+                  )
+                  .map((m) => (
+                    <option key={m.key} value={m.key}>
+                      {m.name}
+                      {m.card && !m.name.toLowerCase().includes("crédito")
+                        ? " · Crédito"
+                        : ""}
+                    </option>
+                  ))}
+              </select>
+              {parts.length > 1 && (
+                <button
+                  type="button"
+                  className="text"
+                  aria-label={"Quitar método " + (i + 1)}
+                  onClick={() => choose(selected.filter((_, n) => i !== n))}
+                >
+                  Quitar
+                </button>
+              )}
+            </div>
+            {method && (
+              <small>
+                {method.card ? "Cupo actual" : "Saldo actual"} ·{" "}
+                {money(method.balance)}
+              </small>
+            )}
+            {i < parts.length - 1 ? (
+              <Amount
+                title={"Monto con " + method?.name}
+                value={p.amount}
+                set={(amount) => change(i, { ...p, amount })}
+              />
+            ) : parts.length > 1 ? (
+              <div className="billhead">
+                <small>Resto automático</small>
+                <b>{money(Math.max(0, rest))}</b>
+              </div>
+            ) : null}
+            {method?.card && (
+              <>
+                <label>
+                  Cuotas sin intereses
+                  <input
+                    inputMode="numeric"
+                    aria-label={"Cuotas · " + method?.name}
+                    value={p.count === 0 ? "" : count}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) =>
+                      change(i, {
+                        ...p,
+                        count: +e.target.value.replace(/\D/g, "").slice(0, 4),
+                      })
+                    }
+                  />
+                </label>
+                {count > 0 && count <= Math.min(p.amount, 1200) && date ? (
+                  <small>
+                    Primer pago · {money(Math.ceil(p.amount / count))} el{" "}
+                    {displayDate(cycle(date, method.card).due)}
+                    {count > 1 &&
+                      " · Última cuota el " +
+                        displayDate(cycle(date, method.card, count - 1).due)}
+                  </small>
+                ) : (
+                  p.amount > 0 && (
+                    <small className="late">
+                      Revisa la cantidad de cuotas.
+                    </small>
+                  )
+                )}
+              </>
+            )}
+          </section>
+        );
+      })}
+      {parts.length < methods.length && (
+        <button
+          type="button"
+          className="text wide"
+          onClick={() => {
+            const next = methods.find(
+              (m) => !parts.some((p) => p.key === m.key),
+            )!;
+            choose([
+              ...selected.map((p, i) =>
+                i === selected.length - 1 ? { ...p, amount: 0 } : p,
+              ),
+              { key: next.key, amount: 0 },
+            ]);
+          }}
+        >
+          <Plus size={17} />
+          Combinar otro método
+        </button>
+      )}
+      {amount > 0 && parts.some((p) => p.amount <= 0) && (
+        <p className="late">
+          {rest <= 0
+            ? "Deja una parte del total para el último método."
+            : "Indica cuánto pagarías con cada método."}
+        </p>
       )}
     </>
   );

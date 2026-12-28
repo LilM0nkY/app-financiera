@@ -90,6 +90,15 @@ export function CardPage({ d }: Props) {
   if (mode === "compra" || mode === "duplicar" || mode === "registrar") {
     const item =
       mode === "registrar" ? undefined : c.purchases.find((p) => p.id === key);
+    if (item?.expenseId)
+      return (
+        <Navigate
+          replace
+          to={
+            (mode === "duplicar" ? "/duplicar/" : "/editar/") + item.expenseId
+          }
+        />
+      );
     return (
       <Buy
         key={mode + key}

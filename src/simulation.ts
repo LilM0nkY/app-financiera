@@ -1,5 +1,6 @@
+import { cardKey, type Part } from "./payments";
 import { balances, type Data } from "./model";
-import { cardName, cards } from "./debts";
+import { cardName, cards, split } from "./debts";
 import { creditTotals, cycle } from "./credit";
 import { daily, monthEnd } from "./planning";
 
@@ -15,14 +16,14 @@ export function paymentMethods(d: Data) {
         card: undefined,
       })),
     ...cards(d).map((card) => ({
-      key: card.id ? "card:" + card.id : "main",
+      key: cardKey(card),
       name: cardName(card),
       balance: creditTotals(card).free,
       card,
     })),
   ];
 }
-export type Part = { key: string; amount: number };
+
 export function simulateExpense(
   d: Data,
   day: string,
@@ -52,11 +53,15 @@ export function simulateExpense(
     credit = 0,
     thisMonth = 0,
     untilIncome = 0;
-  const rows = parts.map(({ key, amount }) => {
+  const rows = parts.map(({ key, amount, count = 1 }) => {
     const method = methods.find((m) => m.key === key);
     if (
       !method ||
       seen.has(key) ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      count > Math.min(1200, amount) ||
+      (!method?.card && count !== 1) ||
       !Number.isSafeInteger(amount) ||
       amount <= 0
     )
@@ -65,14 +70,20 @@ export function simulateExpense(
     const due = method.card ? cycle(day, method.card).due : undefined;
     if (due) {
       credit += amount;
-      if (due <= monthEnd(day)) thisMonth += amount;
-      else if (due <= info.end) untilIncome += amount;
+      for (let i = 0; i < count; i++) {
+        const date = cycle(day, method.card!, i).due;
+        const cuota = split(amount, count, i);
+        if (date <= monthEnd(day)) thisMonth += cuota;
+        else if (date <= info.end) untilIncome += cuota;
+      }
     } else cash += amount;
     return {
       key,
       name: method.name,
       amount,
       due,
+      first: split(amount, count, 0),
+      count,
       left: method.balance - amount,
     };
   });

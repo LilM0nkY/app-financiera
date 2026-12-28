@@ -1,3 +1,4 @@
+import { expenseCards } from "./payments";
 import type { Closing } from "./statistics";
 import { initialPrivacy, retry, verifier, type Privacy } from "./protection";
 import { defaults, validLayout, type Layout } from "./layout";
@@ -223,6 +224,13 @@ export async function change(snapshot: Data, update: () => Promise<unknown>) {
 }
 export const savePlace = (d: Data, p: Place) =>
   change(d, () => db.places.put(p));
+async function syncExpenseCards(d: Data, id: string, entry?: Entry) {
+  const updated = expenseCards(d, id, entry);
+  const [main, ...others] = updated;
+  if (main && main !== d.card) await db.cards.put(main, "main");
+  if (others.some((card, i) => card !== d.debts?.cards[i]))
+    await db.debts.put({ ...d.debts!, cards: others }, "main");
+}
 export const saveEntry = (d: Data, m: Entry, plannedId?: string) =>
   change(d, async () => {
     if (plannedId) {
@@ -237,15 +245,20 @@ export const saveEntry = (d: Data, m: Entry, plannedId?: string) =>
         "main",
       );
     }
+    await syncExpenseCards(d, m.id, m);
     await db.entries.put(m);
     if (
+      m.place &&
       (m.kind === "Gasto" || m.kind === "Ingreso") &&
       !d.entries.some((e) => e.id === m.id)
     )
       await db.device.update("local", { lastPlace: m.place });
   });
 export const removeEntry = (d: Data, m: Entry) =>
-  change(d, () => db.entries.delete(m.id));
+  change(d, async () => {
+    await syncExpenseCards(d, m.id);
+    await db.entries.delete(m.id);
+  });
 export const saveBill = (d: Data, b: Bill) => change(d, () => db.bills.put(b));
 export const deleteBill = (d: Data, b: Bill) =>
   change(d, async () => {

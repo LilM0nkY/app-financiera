@@ -1,3 +1,4 @@
+import { validateParts, type Part } from "./payments";
 import { validateClosings, type Closing } from "./statistics";
 import { validateBills, type Bill } from "./bills";
 import { validateCredit, payments, type Card } from "./credit";
@@ -16,6 +17,7 @@ import {
 export { categories } from "./personal";
 export type Place = { id: string; name: string; active: boolean };
 export type Entry = Extras & {
+  parts?: Part[];
   id: string;
   kind: (typeof kinds)[number];
   amount: number;
@@ -55,6 +57,11 @@ export function balances(d: Data) {
     byPlace.set(id, next);
   }
   for (const m of entries) {
+    if (m.parts) {
+      for (const part of m.parts)
+        if (part.key.startsWith("place:")) add(part.key.slice(6), -part.amount);
+      continue;
+    }
     add(m.place, ["Gasto", "Traspaso"].includes(m.kind) ? -m.amount : m.amount);
     if (m.kind === "Traspaso") add(m.to!, m.amount);
   }
@@ -115,7 +122,8 @@ export function validate(data: Data) {
     check(validExtras(m));
     check(
       kinds.includes(m.kind) &&
-        locations.has(m.place) &&
+        (locations.has(m.place) ||
+          (Array.isArray(m.parts) && m.place === "")) &&
         Number.isSafeInteger(m.created) &&
         m.created >= 0,
     );
@@ -127,6 +135,7 @@ export function validate(data: Data) {
           "date",
           "amount",
           "place",
+          "parts",
           "created",
           "to",
           "category",
@@ -168,6 +177,7 @@ export function validate(data: Data) {
   validateDebts(data, unique);
   validateCredit(data, unique, categories);
   validateGoals(data, unique);
+  validateParts(data);
   validatePlan(data, unique);
   if (data.closings !== undefined) validateClosings(data.closings);
   check(entries.every((m) => !m.favorite || !protectedEntry(data, m.id)));

@@ -1,3 +1,4 @@
+import { paymentLabel } from "./payments";
 import { historyRows } from "./credit";
 import { linked } from "./bills";
 import { categoryFor } from "./personal";
@@ -40,7 +41,9 @@ export function spreadsheet(
           linked(d, r.id)?.bill.name ||
           d.goals?.find((g) => g.expense === r.id)?.name ||
           "",
-        r.cardLabel || place(r.place),
+        r.parts
+          ? paymentLabel(d, r.parts, true)
+          : r.cardLabel || place(r.place),
         place(r.to),
         r.amount,
       ]);

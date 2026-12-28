@@ -10,6 +10,7 @@ import {
   split,
 } from "./debts";
 export type Purchase = Extras & {
+  expenseId?: string;
   charge?: "Saldo inicial" | "Interés" | "Comisión";
   id: string;
   name: string;
@@ -280,7 +281,8 @@ export function historyRows(d: Data) {
   );
   for (const l of d.debts?.loans ?? []) result.push(...loanMoves(l));
   for (const c of cards(d)) {
-    for (const p of c.purchases)
+    for (const p of c.purchases) {
+      if (p.expenseId) continue;
       result.push({
         ...p,
         place: "",
@@ -289,6 +291,7 @@ export function historyRows(d: Data) {
         label: p.name,
         url: "/tarjeta/compra/" + p.id,
       });
+    }
     for (const [key, a] of Object.entries(c.changes))
       for (const [i, p] of payments(a).entries())
         result.push({
@@ -365,6 +368,7 @@ export function validateCredit(
             "favorite",
             "description",
             "charge",
+            "expenseId",
           ].includes(key),
         ) &&
           validExtras(p) &&

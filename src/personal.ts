@@ -1,3 +1,4 @@
+import { paymentLabel, placeKey } from "./payments";
 import type { Data, Entry } from "./model";
 import { historyRows, type HistoryItem } from "./credit";
 import { linked } from "./bills";
@@ -158,8 +159,12 @@ export function filterRows(d: Data, f: Filters) {
       if (
         f.place &&
         (f.place === ":credit"
-          ? m.kind !== "Compra" && m.kind !== "Saldo inicial"
-          : m.place !== f.place && m.to !== f.place)
+          ? m.kind !== "Compra" &&
+            m.kind !== "Saldo inicial" &&
+            !m.parts?.some((p) => !p.key.startsWith("place:"))
+          : m.place !== f.place &&
+            m.to !== f.place &&
+            !m.parts?.some((p) => p.key === placeKey(f.place)))
       )
         return false;
       if (
@@ -183,6 +188,7 @@ export function filterRows(d: Data, f: Filters) {
           titles.get(m.id),
           categoryFor(d, m.category)?.name,
           names.get(m.place),
+          m.parts ? paymentLabel(d, m.parts) : "",
           names.get(m.to ?? ""),
           m.kind === "Compra" ? "tarjeta crédito" : "",
           m.date.split("-").reverse().join("-"),

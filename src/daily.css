@@ -143,3 +143,8 @@ html:has(.saveDock) {
 html[style*="--keyboard"] nav[aria-label="Principal"] {
   visibility: hidden;
 }
+
+/* Keep the confirmation clear of the next entry’s save button. */
+body:has(.saveDock) .savedNotice {
+  display: none;
+}

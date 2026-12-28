@@ -1,3 +1,4 @@
+import { paymentLabel } from "./payments";
 import { usePageState } from "./Daily";
 import { lazy, Suspense } from "react";
 const Insights = lazy(() => import("./Insights"));
@@ -494,9 +495,11 @@ export function Report({ d }: Props) {
                       categoryFor(d, m.category)?.name}
                     <small>
                       {displayDate(m.date)} ·{" "}
-                      {m.kind === "Compra"
-                        ? (m.cardLabel ?? "Crédito")
-                        : d.places.find((p) => p.id === m.place)?.name}
+                      {m.parts
+                        ? paymentLabel(d, m.parts)
+                        : m.kind === "Compra"
+                          ? (m.cardLabel ?? "Crédito")
+                          : d.places.find((p) => p.id === m.place)?.name}
                     </small>
                   </div>
                   <b>{money(m.amount)}</b>

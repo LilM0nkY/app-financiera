@@ -1,3 +1,13 @@
+import { PaymentFields } from "./Expenses";
+import { paymentMethods } from "./simulation";
+import {
+  allocate,
+  firstPlace,
+  paymentLabel,
+  placeKey,
+  validParts,
+  type Part,
+} from "./payments";
 import { planningActive } from "./planning";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, lazy, Suspense } from "react";
@@ -234,7 +244,8 @@ function List({
                         : category?.name)
                     : (m.description
                         ? (category?.name || m.kind) + " · "
-                        : "") + name(m.place)}
+                        : "") +
+                      (m.parts ? paymentLabel(d, m.parts) : name(m.place))}
                   {m.to ? " → " + name(m.to) : ""}
                   {!all ? " · " + displayDate(m.date) : ""}
                 </small>
@@ -449,7 +460,11 @@ function EntryForm({ d }: { d: Data }) {
   );
   const [favorite, toggle] = useState(!!old?.favorite);
   const options = d.places.filter(
-    (p) => p.active || p.id === old?.place || p.id === old?.to,
+    (p) =>
+      p.active ||
+      p.id === old?.place ||
+      p.id === old?.to ||
+      !!old?.parts?.some((x) => x.key === placeKey(p.id)),
   );
   const [kind, setKind] = useState<Entry["kind"]>(
     seed?.kind ||
@@ -480,6 +495,14 @@ function EntryForm({ d }: { d: Data }) {
         ? String(planned.amount)
         : "",
   );
+  const [selected, choose] = useState<Part[] | undefined>(seed?.parts);
+  const mixed = kind === "Gasto" ? selected : undefined;
+  const parts = mixed ? allocate(mixed, Number(amount)) : undefined;
+  const methods = kind === "Gasto" || seed?.parts ? paymentMethods(d) : [];
+  const invalid =
+    parts &&
+    (!validParts(parts, Number(amount)) ||
+      parts.some((p) => !methods.some((m) => m.key === p.key)));
   const [negative, setNegative] = useState((seed?.amount || 0) < 0);
   const back = useReturn();
   const { once, busy } = useSaving();
@@ -489,7 +512,8 @@ function EntryForm({ d }: { d: Data }) {
   if (
     source &&
     seed &&
-    [seed.place, seed.to].some((k) => k && !options.some((p) => p.id === k))
+    ([seed.place, seed.to].some((k) => k && !options.some((p) => p.id === k)) ||
+      seed.parts?.some((p) => !methods.some((m) => m.key === p.key)))
   )
     return (
       <>
@@ -514,11 +538,28 @@ function EntryForm({ d }: { d: Data }) {
         : back("/", ["/"]);
   function submit() {
     return run(async () => {
+      if (invalid) return;
+      if (
+        parts?.some((p) => {
+          const method = methods.find((m) => m.key === p.key);
+          const before = old?.parts?.find((x) => x.key === p.key)?.amount ?? 0;
+          return (
+            method?.card &&
+            p.amount > before &&
+            p.amount - before > method.balance
+          );
+        }) &&
+        !confirm(
+          "La compra superará el cupo de una tarjeta. ¿Registrar de todas formas?",
+        )
+      )
+        return;
       const entry: Entry = {
         id: old?.id || crypto.randomUUID(),
         created: old?.created ?? Date.now(),
         kind,
-        place,
+        place: parts ? firstPlace(parts) : place,
+        ...(parts ? { parts } : {}),
         date,
         ...(description.trim() ? { description: description.trim() } : {}),
         ...(favorite ? { favorite: true } : {}),
@@ -544,7 +585,7 @@ function EntryForm({ d }: { d: Data }) {
         }
       />
       {!old && !source && !mode && <QuickAdd d={d} />}
-      {!planned && !old && d.card && kind === "Gasto" && (
+      {!mixed && !planned && !old && d.card && kind === "Gasto" && (
         <Link className="text" to="/tarjeta/compra">
           <CreditCard size={18} />
           Compra con tarjeta de crédito
@@ -637,12 +678,63 @@ function EntryForm({ d }: { d: Data }) {
             </fieldset>
           )
         )}
-        <PlaceButtons
-          title={transfer ? "Desde" : "Lugar"}
-          options={options}
-          value={place}
-          choose={setPlace}
-        />
+        {mixed ? (
+          <>
+            <div className="spread">
+              <h2>Métodos de pago</h2>
+              <button
+                type="button"
+                className="text"
+                onClick={() => {
+                  setPlace(firstPlace(mixed) || last);
+                  choose(undefined);
+                }}
+              >
+                Un solo lugar
+              </button>
+            </div>
+            <PaymentFields
+              methods={methods}
+              selected={mixed}
+              choose={choose}
+              amount={Number(amount)}
+              date={date}
+            />
+            {mixed.some((p) => !methods.some((m) => m.key === p.key)) && (
+              <p className="late">
+                Reactiva los lugares archivados antes de editar el reparto.
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <PlaceButtons
+              title={transfer ? "Desde" : "Lugar"}
+              options={options}
+              value={place}
+              choose={setPlace}
+            />
+            {kind === "Gasto" && methods.length > 1 && (
+              <button
+                type="button"
+                className="text wide"
+                onClick={() => {
+                  const first = placeKey(place);
+                  const next =
+                    methods.find((m) => m.card) ??
+                    methods.find((m) => m.key !== first)!;
+                  choose([
+                    { key: first, amount: 0 },
+                    { key: next.key, amount: 0 },
+                  ]);
+                }}
+              >
+                <Plus size={17} />
+                Combinar métodos
+              </button>
+            )}
+          </>
+        )}
         {transfer &&
           (dest ? (
             <PlaceButtons
@@ -678,7 +770,7 @@ function EntryForm({ d }: { d: Data }) {
         <div className="saveDock">
           <button
             className="primary"
-            disabled={busy || !Number(amount) || (transfer && !dest)}
+            disabled={busy || invalid || !Number(amount) || (transfer && !dest)}
           >
             Guardar
           </button>
@@ -688,7 +780,11 @@ function EntryForm({ d }: { d: Data }) {
         <button
           className="danger"
           onClick={() =>
-            confirm("¿Borrar este movimiento y actualizar los saldos?") &&
+            confirm(
+              old.parts
+                ? "¿Borrar el gasto completo y todas sus cuotas?"
+                : "¿Borrar este movimiento y actualizar los saldos?",
+            ) &&
             run(async () => {
               await removeEntry(d, old);
               finish();
