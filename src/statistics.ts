@@ -4,7 +4,7 @@ import { categoryFor } from "./personal";
 import { calendar, historyRows } from "./credit";
 import { duePath, linked, summary } from "./bills";
 import { loanStatus } from "./debts";
-import { monthEnd, scheduled, addDays } from "./planning";
+import { monthEnd, scheduled, addDays, plannedBetween } from "./planning";
 
 export type Closing = {
   month: string;
@@ -137,6 +137,16 @@ export function agenda(d: Data, month: string, day: string) {
         type: "Pendiente",
       });
   }
+  for (const e of plannedBetween(d, day, end))
+    if (e.date.startsWith(month))
+      events.push({
+        date: e.date,
+        name: e.name,
+        amount: -e.amount,
+        detail: "Gasto previsto",
+        type: "Previsto",
+        to: "/plan",
+      });
   const start = addDays(month + "-01", -1);
   for (const r of d.plan?.incomes ?? []) {
     for (const date of scheduled(r, start > day ? start : day, end))

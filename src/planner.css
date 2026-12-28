@@ -151,3 +151,124 @@
   flex-shrink: 0;
   max-width: 50%;
 }
+
+.appView .planTabs {
+  display: grid;
+  grid-template-columns: auto 1.45fr 1fr 1.2fr;
+  padding: 4px;
+}
+.appView .planTabs a {
+  font-size: 12px;
+  padding-inline: 6px;
+  min-height: 44px;
+}
+@media (max-width: 370px) {
+  .appView .planTabs {
+    grid-template-columns: 1fr 1fr;
+    border-radius: 23px;
+  }
+}
+.planSwitch,
+.plannedItem,
+.simulationResult,
+.payPart {
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.planSwitch small,
+.simulationResult small,
+.plannedItem small {
+  line-height: 1.5;
+}
+.plannedItem small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.expenseActions {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 4px;
+}
+.expenseActions > * {
+  font-size: 13px;
+  color: var(--muted);
+}
+.expenseActions a,
+.simulateLink {
+  color: var(--accent);
+}
+.expenseActions button:last-child {
+  color: #fda4af;
+}
+.simulateLink {
+  margin-top: 10px;
+  gap: 8px;
+}
+.payPart select {
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+}
+.payPart label,
+.payPart > .billhead + .billhead {
+  margin: 10px 0 0;
+}
+.payPart button {
+  flex-shrink: 0;
+}
+.simulationResult {
+  background: linear-gradient(130deg, #162c39, #1a1a1e);
+}
+.simulationResult > strong {
+  display: block;
+  font-size: 28px;
+  margin: 6px 0 14px;
+  letter-spacing: -0.04em;
+}
+.simulationResult .billhead {
+  font-size: 14px;
+  min-height: 30px;
+  gap: 8px;
+}
+.simulationResult .billhead b,
+.plannedItem .billhead b {
+  text-align: right;
+}
+.methodResult {
+  border-top: 1px solid #ffffff20;
+  margin-block: 9px;
+  padding-top: 9px;
+}
+
+.planSwitch.activePlan {
+  padding: 0;
+  margin: 0;
+}
+.activePlan strong {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.planSwitch.activePlan + .primary {
+  margin-top: 6px;
+}
+.payPart > small {
+  margin-top: 6px;
+}
+.payPart select {
+  width: 0;
+}
+.payPart .billhead {
+  gap: 10px;
+}
+.payPart .billhead button {
+  margin-left: 0;
+}
+.expenseActions {
+  flex-wrap: wrap;
+}

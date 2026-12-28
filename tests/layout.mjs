@@ -113,6 +113,10 @@ try {
   await wait("Traspasar");
   assert.equal(await page.locator(".loanHome").count(), 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await label("Menú").click();
+  await click("Gastos previstos y simulador");
+  await click("Activar");
+  await wait("Gasto diario disponible");
   await click("Agregar");
   await fill("Monto", "25000");
   await shot("agregar10");

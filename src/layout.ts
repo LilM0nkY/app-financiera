@@ -14,7 +14,7 @@ export const destinations = {
   adjust: ["Ajustar saldo", "/agregar/ajuste"],
   bills: ["Cuentas", "/cuentas"],
   calendar: ["Calendario", "/resumen?tab=Calendario"],
-  plan: ["Presupuestos", "/plan"],
+  plan: ["Planificar", "/plan"],
   income: ["Ingresos", "/plan/ingresos"],
   forecast: ["Proyección", "/plan/proyeccion"],
   card: ["Tarjetas", "/tarjeta"],

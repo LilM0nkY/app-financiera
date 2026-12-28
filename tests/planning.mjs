@@ -76,13 +76,17 @@ try {
     await p.goto(base);
     await wait("$155.000");
     await wait("Almuerzo");
-    await wait("Planificación");
+    assert.equal(await p.locator(".dailyHome").count(), 0);
     console.log("Etapa 5 actualizada sin perder saldo, favorito ni apartado");
   }
   await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await p.context().setOffline(true);
   await p.reload();
-  await click("Planificación");
+  await label("Menú").click();
+  await click("Gastos previstos y simulador");
+  await click("Activar");
+  await wait("Gasto diario disponible");
+  await click("Presupuestos");
   await click("Agregar presupuesto");
   await fill("Límite mensual", "50000");
   await click("Guardar presupuesto");

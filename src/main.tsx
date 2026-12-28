@@ -1,3 +1,4 @@
+import { planningActive } from "./planning";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { PrivacyGate, PrivacySettings, usePrivacy } from "./Privacy";
@@ -414,6 +415,7 @@ function Home({
         .filter(
           (k) =>
             !layout.hidden.includes(k) &&
+            (k !== "daily" || planningActive(d, today())) &&
             (k !== "credit" || cards(d).length > 0) &&
             (k !== "loans" || !!d.debts?.loans.length),
         )
@@ -436,9 +438,15 @@ function Editor({ d }: { d: Data }) {
 function EntryForm({ d }: { d: Data }) {
   const { id, mode, location } = useParams();
   const { source } = useParams();
+  const planned =
+    mode === "previsto"
+      ? d.plan?.expenses?.find((e) => e.id === location)
+      : undefined;
   const old = d.entries.find((e) => e.id === id);
   const seed = old ?? (source ? draft(d, source, today()) : undefined);
-  const [description, setDescription] = useState(seed?.description ?? "");
+  const [description, setDescription] = useState(
+    seed?.description ?? planned?.name ?? "",
+  );
   const [favorite, toggle] = useState(!!old?.favorite);
   const options = d.places.filter(
     (p) => p.active || p.id === old?.place || p.id === old?.to,
@@ -453,7 +461,9 @@ function EntryForm({ d }: { d: Data }) {
   );
   const last = useDefaultPlace(d.places);
   const [place, setPlace] = useState(
-    seed?.place || location || (mode ? options[0].id : last),
+    seed?.place ||
+      (mode === "previsto" ? last : location) ||
+      (mode ? options[0].id : last),
   );
   const [to, setTo] = useState(seed?.to || "");
   const dest =
@@ -464,12 +474,17 @@ function EntryForm({ d }: { d: Data }) {
   );
   const [date, setDate] = useState(old?.date || today());
   const [amount, setAmount] = useState(
-    seed ? String(Math.abs(seed.amount)) : "",
+    seed
+      ? String(Math.abs(seed.amount))
+      : planned
+        ? String(planned.amount)
+        : "",
   );
   const [negative, setNegative] = useState((seed?.amount || 0) < 0);
   const back = useReturn();
   const { once, busy } = useSaving();
   useKeyboard();
+  if (mode === "previsto" && !planned) return <Navigate to="/plan" replace />;
   if (source && !seed) return <Navigate to="/historial" replace />;
   if (
     source &&
@@ -492,7 +507,11 @@ function EntryForm({ d }: { d: Data }) {
   const transfer = kind === "Traspaso",
     adjust = kind === "Ajuste";
   const finish = () =>
-    old ? back("/historial", ["/historial"]) : back("/", ["/"]);
+    planned
+      ? back("/plan", ["/plan"])
+      : old
+        ? back("/historial", ["/historial"])
+        : back("/", ["/"]);
   function submit() {
     return run(async () => {
       const entry: Entry = {
@@ -506,7 +525,7 @@ function EntryForm({ d }: { d: Data }) {
         amount: Number(amount) * (adjust && negative ? -1 : 1),
         ...(transfer ? { to: dest?.id } : kind === "Gasto" ? { category } : {}),
       };
-      await saveEntry(d, entry);
+      await saveEntry(d, entry, planned?.id);
       saved();
       finish();
     });
@@ -515,24 +534,38 @@ function EntryForm({ d }: { d: Data }) {
     <>
       <Header
         title={
-          old ? "Editar movimiento" : source ? "Duplicar movimiento" : "Agregar"
+          planned
+            ? "Registrar gasto"
+            : old
+              ? "Editar movimiento"
+              : source
+                ? "Duplicar movimiento"
+                : "Agregar"
         }
       />
       {!old && !source && !mode && <QuickAdd d={d} />}
-      {!old && d.card && kind === "Gasto" && (
+      {!planned && !old && d.card && kind === "Gasto" && (
         <Link className="text" to="/tarjeta/compra">
           <CreditCard size={18} />
           Compra con tarjeta de crédito
           <ChevronRight size={16} />
         </Link>
       )}
-      <div className="tabs">
-        {kinds.map((k) => (
-          <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {k}
-          </button>
-        ))}
-      </div>
+      {planned ? (
+        <p>Al guardar, este movimiento reemplazará el gasto previsto.</p>
+      ) : (
+        <div className="tabs">
+          {kinds.map((k) => (
+            <button
+              key={k}
+              aria-pressed={kind === k}
+              onClick={() => setKind(k)}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+      )}
       <form
         className="moneyForm"
         onSubmit={(e) => {

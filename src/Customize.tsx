@@ -74,7 +74,7 @@ const titles: Partial<Record<Action, string>> = {
   goals: "Metas de ahorro",
   close: "Cierre mensual",
   report: "Resumen mensual",
-  plan: "Presupuestos y gasto diario",
+  plan: "Gastos previstos y simulador",
   backup: "Respaldos y exportaciones",
   calendar: "Calendario financiero",
 };
@@ -133,7 +133,11 @@ export function Menu() {
       title,
       items: items.filter((k) =>
         normalize(
-          title + " " + (titles[k] ?? "") + " " + destinations[k][0],
+          title +
+            (k === "plan" ? " presupuestos gasto diario " : " ") +
+            (titles[k] ?? "") +
+            " " +
+            destinations[k][0],
         ).includes(query),
       ),
     }))

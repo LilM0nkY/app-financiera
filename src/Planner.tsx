@@ -1,3 +1,4 @@
+import { Expenses, ExpenseSimulator } from "./Expenses";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -26,6 +27,7 @@ import {
   frequencies,
   nextIncome,
   projection,
+  planningActive,
   scheduled,
   type Income,
   type Budget,
@@ -65,54 +67,61 @@ export function Planner({ d }: Props) {
   const { tab } = useParams();
   const info = daily(d, today());
   const [explain, toggle] = useState(false);
+  if (tab === "simular") return <ExpenseSimulator d={d} />;
   return (
     <>
       <Back title="Planificación" to="/" />
-      <section className="dailyPanel panel">
-        <small>Gasto diario disponible</small>
-        <div className="billhead">
-          <strong>{money(info.amount)}</strong>
-          <button
-            className="text"
-            onClick={() => toggle(!explain)}
-            aria-expanded={explain}
-          >
-            {explain ? "Ocultar" : "Ver cálculo"}
-          </button>
-        </div>
-        <small>
-          Hasta el {displayDate(info.end)} · {info.days}{" "}
-          {info.days === 1 ? "día" : "días"}, incluido hoy
-        </small>
-        {info.pool < 0 && (
-          <p className="late">
-            Faltan {money(-info.pool)} para cubrir los compromisos.
-          </p>
-        )}
-        {explain && (
-          <div className="calculation">
-            <small>Disponible actual · {money(info.current)}</small>
-            {info.extra > 0 && (
-              <small>
-                Pagos adicionales antes del ingreso · {money(info.extra)}
-              </small>
-            )}
-            <p>
-              Se reparten {money(Math.max(0, info.pool))} entre {info.days}{" "}
-              {info.days === 1 ? "día" : "días"}, redondeando hacia abajo. Los
-              límites por categoría no reservan dinero.
-            </p>
+      {planningActive(d, today()) && (
+        <section className="dailyPanel panel">
+          <small>Gasto diario disponible</small>
+          <div className="billhead">
+            <strong>{money(info.amount)}</strong>
+            <button
+              className="text"
+              onClick={() => toggle(!explain)}
+              aria-expanded={explain}
+            >
+              {explain ? "Ocultar" : "Ver cálculo"}
+            </button>
           </div>
-        )}
-        <Link to="/plan/ingresos">
-          {info.next
-            ? "Próximo ingreso · " + displayDate(info.next.date)
-            : "Programar un ingreso"}
-          <ChevronRight size={16} />
-        </Link>
-      </section>
+          <small>
+            Hasta el {displayDate(info.end)} · {info.days}{" "}
+            {info.days === 1 ? "día" : "días"}, incluido hoy
+          </small>
+          {info.pool < 0 && (
+            <p className="late">
+              Faltan {money(-info.pool)} para cubrir los compromisos.
+            </p>
+          )}
+          {explain && (
+            <div className="calculation">
+              <small>Disponible actual · {money(info.current)}</small>
+              {info.planned > 0 && (
+                <small>Gastos previstos · {money(info.planned)}</small>
+              )}
+              {info.extra > 0 && (
+                <small>
+                  Pagos adicionales antes del ingreso · {money(info.extra)}
+                </small>
+              )}
+              <p>
+                Se reparten {money(Math.max(0, info.pool))} entre {info.days}{" "}
+                {info.days === 1 ? "día" : "días"}, redondeando hacia abajo. Los
+                límites por categoría no reservan dinero.
+              </p>
+            </div>
+          )}
+          <Link to="/plan/ingresos">
+            {info.next
+              ? "Próximo ingreso · " + displayDate(info.next.date)
+              : "Programar un ingreso"}
+            <ChevronRight size={16} />
+          </Link>
+        </section>
+      )}
       <div className="tabs planTabs">
         {[
+          ["gastos", "Gastos"],
           ["presupuestos", "Presupuestos"],
           ["ingresos", "Ingresos"],
           ["proyeccion", "Proyección"],
@@ -120,13 +129,15 @@ export function Planner({ d }: Props) {
           <Link
             key={key}
             to={"/plan/" + key}
-            aria-current={(tab ?? "presupuestos") === key ? "page" : undefined}
+            aria-current={(tab ?? "gastos") === key ? "page" : undefined}
           >
             {title}
           </Link>
         ))}
       </div>
-      {tab === "ingresos" ? (
+      {!tab || tab === "gastos" ? (
+        <Expenses d={d} />
+      ) : tab === "ingresos" ? (
         <Incomes d={d} />
       ) : tab === "proyeccion" ? (
         <Forecast d={d} />
@@ -536,7 +547,7 @@ function Forecast({ d }: Props) {
           <b className="green">+{money(f.income)}</b>
         </div>
         <div className="billhead">
-          <small>Pagos pendientes</small>
+          <small>Pagos y gastos previstos</small>
           <b>{money(-f.expenses)}</b>
         </div>
       </section>
@@ -548,8 +559,8 @@ function Forecast({ d }: Props) {
       )}
       <p>
         Parte del saldo total. Incluye atrasos, cuentas, cuotas, facturas e
-        ingresos programados. Los presupuestos y ahorros no se restan. No estima
-        compras futuras.
+        ingresos programados. Los presupuestos y ahorros no se restan. Incluye
+        los gastos previstos cuando la planificación está activa.
       </p>
       <div className="billhead projectionStart">
         <strong>Saldo actual</strong>

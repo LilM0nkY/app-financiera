@@ -223,8 +223,20 @@ export async function change(snapshot: Data, update: () => Promise<unknown>) {
 }
 export const savePlace = (d: Data, p: Place) =>
   change(d, () => db.places.put(p));
-export const saveEntry = (d: Data, m: Entry) =>
+export const saveEntry = (d: Data, m: Entry, plannedId?: string) =>
   change(d, async () => {
+    if (plannedId) {
+      const plan = d.plan;
+      if (
+        m.kind !== "Gasto" ||
+        !plan?.expenses?.some((e) => e.id === plannedId)
+      )
+        throw Error("El gasto previsto ya no está disponible.");
+      await db.plans.put(
+        { ...plan, expenses: plan.expenses.filter((e) => e.id !== plannedId) },
+        "main",
+      );
+    }
     await db.entries.put(m);
     if (
       (m.kind === "Gasto" || m.kind === "Ingreso") &&
@@ -267,7 +279,7 @@ export async function restore(d: Data, raw: string) {
   }
   if (
     !confirm(
-      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Tarjetas (${cards(next).length}) · Préstamos (${next.debts?.loans.length ?? 0}) · Cierres (${next.closings?.length ?? 0}) · Metas (${next.goals?.length ?? 0}) · Presupuestos (${next.plan?.budgets.length ?? 0}) · Ingresos recurrentes (${next.plan?.incomes.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales. Se registrarán los ingresos programados pendientes hasta hoy. ¿Continuar?`,
+      `Lugares (${next.places.length}) · Movimientos (${next.entries.length}) · Cuentas (${next.bills.length}) · Tarjetas (${cards(next).length}) · Préstamos (${next.debts?.loans.length ?? 0}) · Cierres (${next.closings?.length ?? 0}) · Metas (${next.goals?.length ?? 0}) · Gastos previstos (${next.plan?.expenses?.length ?? 0}) · Presupuestos (${next.plan?.budgets.length ?? 0}) · Ingresos recurrentes (${next.plan?.incomes.length ?? 0})\nEste respaldo reemplazará todos tus datos actuales. Se registrarán los ingresos programados pendientes hasta hoy. ¿Continuar?`,
     )
   )
     return;

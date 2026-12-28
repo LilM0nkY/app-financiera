@@ -18,7 +18,26 @@ export type Income = {
   through: string;
   active: boolean;
 };
-export type Plan = { budgets: Budget[]; incomes: Income[] };
+export type PlannedExpense = {
+  id: string;
+  name: string;
+  amount: number;
+  date: string;
+};
+export type Plan = {
+  budgets: Budget[];
+  incomes: Income[];
+  enabled?: boolean;
+  expenses?: PlannedExpense[];
+};
+export function planningActive(d: Data, day: string) {
+  return d.plan?.enabled ?? !!d.plan?.expenses?.some((e) => e.date >= day);
+}
+export function plannedBetween(d: Data, day: string, end: string) {
+  return planningActive(d, day)
+    ? (d.plan?.expenses ?? []).filter((e) => e.date >= day && e.date <= end)
+    : [];
+}
 export const emptyPlan = (): Plan => ({ budgets: [], incomes: [] });
 export const addDays = (day: string, n: number) =>
   new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
@@ -121,9 +140,14 @@ export function daily(d: Data, day: string) {
   const extra = bills.pending
     .filter((r) => r.date > last && r.date <= end)
     .reduce((s, r) => s + r.amount - r.reserved, 0);
-  const pool = current - extra;
+  const planned = plannedBetween(d, day, end).reduce(
+    (sum, e) => sum + e.amount,
+    0,
+  );
+  const pool = current - extra - planned;
   return {
     current,
+    planned,
     extra,
     pool,
     days,
@@ -140,6 +164,13 @@ export function projection(d: Data, day: string, end: string) {
     amount: number;
     late: boolean;
   }[] = [];
+  for (const e of plannedBetween(d, day, end))
+    events.push({
+      date: e.date,
+      name: "Previsto · " + e.name,
+      amount: -e.amount,
+      late: false,
+    });
   for (const r of d.plan?.incomes ?? []) {
     for (const date of scheduled(r, day, end))
       events.push({ date, name: r.name, amount: r.amount, late: false });
@@ -191,8 +222,7 @@ export function projection(d: Data, day: string, end: string) {
 export function validatePlan(d: Data, unique: (id: string) => void) {
   if (d.plan === undefined) return;
   function check(ok: unknown) {
-    if (!ok)
-      throw Error("Revisa los datos de presupuestos e ingresos recurrentes.");
+    if (!ok) throw Error("Revisa los datos de planificación.");
   }
   const validDate = (s: string) =>
     typeof s === "string" &&
@@ -202,10 +232,31 @@ export function validatePlan(d: Data, unique: (id: string) => void) {
   const plan = d.plan;
   check(
     plan &&
-      Object.keys(plan).length === 2 &&
+      Object.keys(plan).every((k) =>
+        ["budgets", "incomes", "expenses", "enabled"].includes(k),
+      ) &&
+      (plan.enabled === undefined || typeof plan.enabled === "boolean") &&
+      (plan.expenses === undefined || Array.isArray(plan.expenses)) &&
       Array.isArray(plan.incomes) &&
       Array.isArray(plan.budgets),
   );
+  let total = 0;
+  for (const e of plan.expenses ?? []) {
+    unique(e.id);
+    check(
+      Object.keys(e).length === 4 &&
+        typeof e.name === "string" &&
+        e.name.trim() &&
+        e.name.length <= 50 &&
+        validDate(e.date) &&
+        e.date >= "1900-01-01" &&
+        e.date <= "9998-12-31" &&
+        Number.isSafeInteger(e.amount) &&
+        e.amount > 0,
+    );
+    total += e.amount;
+    check(Number.isSafeInteger(total));
+  }
   const cats = new Set(labels(d).map((c) => c.id));
   const seen = new Set<string>();
   for (const b of plan.budgets) {
