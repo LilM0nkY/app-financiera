@@ -178,3 +178,10 @@ export function validateBills(d: Data, unique: (id: string) => void) {
     if (b.count !== null) check(Number.isSafeInteger(progress(b).remaining));
   }
 }
+
+export const duePath = (r: Due) =>
+  r.bill.id.startsWith("loan:")
+    ? "/prestamos/" + r.bill.id.split(":")[1]
+    : r.bill.id.startsWith("tc:")
+      ? "/tarjeta/factura/" + r.bill.id.slice(3)
+      : "/cuentas/" + r.bill.id + "/" + r.index;

@@ -47,7 +47,11 @@ try {
   await fill("Monto", "200000");
   await click("Guardar");
 
-  await page.locator(".creditHome").click();
+  if (migrate) await page.locator(".creditHome").click();
+  else {
+    await page.getByLabel("Menú", { exact: true }).click();
+    await click("Tarjetas de crédito");
+  }
   await fill("Cupo total", "300000");
   await fill("Día de facturación", "20");
   await fill("Día de pago", "25");
@@ -102,6 +106,7 @@ try {
   await wait("$31.000");
   await shot("simulador");
   await click("Inicio");
+  await page.getByLabel("Menú", { exact: true }).click();
   await click("Préstamos");
   await click("Nuevo préstamo");
   await fill("Nombre o referencia", "Ejemplo");

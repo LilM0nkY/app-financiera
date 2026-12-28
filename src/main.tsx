@@ -8,7 +8,6 @@ import {
   Route,
   Link,
   NavLink,
-  useNavigate,
   useParams,
   Navigate,
   useLocation,
@@ -22,12 +21,7 @@ import {
   Plus,
   History,
   Settings,
-  ChevronLeft,
   ChevronRight,
-  Wallet,
-  Banknote,
-  Landmark,
-  PiggyBank,
   ArrowLeftRight,
   SlidersHorizontal,
   ReceiptText,
@@ -50,7 +44,6 @@ import { summary, linked } from "./bills";
 import { calendar } from "./credit";
 import {
   Badge,
-  CategoryOptions,
   Categories,
   CategoryLink,
   FiltersPanel,
@@ -58,7 +51,13 @@ import {
   QuickAdd,
   ExtraFields,
 } from "./Personalize";
-import { categoryFor, draft, emptyFilters, filterRows } from "./personal";
+import {
+  labels,
+  categoryFor,
+  draft,
+  emptyFilters,
+  filterRows,
+} from "./personal";
 import { CardHome, CardPage } from "./Card";
 import { Goals, Report, Shortcuts } from "./Goals";
 import { savings } from "./savings";
@@ -87,6 +86,24 @@ const Community = lazy(() => import("./Community"));
 import type { Layout } from "./layout";
 import { QuickLinks, Menu, Customize } from "./Customize";
 import "./design.css";
+import { cards } from "./debts";
+import {
+  createVisits,
+  Visits,
+  BackButton,
+  useVisit,
+  useReturn,
+  usePageState,
+  LastPlace,
+  useDefaultPlace,
+  placeIcon,
+  PlaceButtons,
+  useSaving,
+  saved,
+  SavedNotice,
+  useKeyboard,
+} from "./Daily";
+import "./daily.css";
 registerSW();
 navigator.storage?.persist?.().catch(() => false);
 async function run(fn: () => Promise<unknown>) {
@@ -98,14 +115,10 @@ async function run(fn: () => Promise<unknown>) {
     );
   }
 }
-const placeIcon = (id: string) =>
-  ({ l0: Banknote, l1: Landmark, l2: PiggyBank })[id] || Wallet;
 function Header({ title }: { title: string }) {
   return (
     <header>
-      <Link className="circle" aria-label="Volver al inicio" to="/">
-        <ChevronLeft />
-      </Link>
+      <BackButton />
       <h1>{title}</h1>
     </header>
   );
@@ -119,7 +132,7 @@ function List({
   all?: boolean;
   hidden?: boolean;
 }) {
-  const [filters, setFilters] = useState(emptyFilters);
+  const [filters, setFilters] = usePageState("filters", emptyFilters);
   const rows = filterRows(d, filters);
   const search = all && (
     <FiltersPanel d={d} f={filters} set={setFilters} count={rows.length} />
@@ -177,7 +190,7 @@ function List({
               </h2>
             )}
             <Link
-              className="entry panel"
+              className="entry panel movement"
               to={
                 goal
                   ? "/metas/" + goal.id
@@ -398,7 +411,12 @@ function Home({
         </div>
       )}
       {layout.order
-        .filter((k) => !layout.hidden.includes(k))
+        .filter(
+          (k) =>
+            !layout.hidden.includes(k) &&
+            (k !== "credit" || cards(d).length > 0) &&
+            (k !== "loans" || !!d.debts?.loans.length),
+        )
         .map((k) => (
           <div key={k} data-block={k}>
             {content[k]}
@@ -433,7 +451,10 @@ function EntryForm({ d }: { d: Data }) {
           ? "Traspaso"
           : "Gasto"),
   );
-  const [place, setPlace] = useState(seed?.place || location || options[0].id);
+  const last = useDefaultPlace(d.places);
+  const [place, setPlace] = useState(
+    seed?.place || location || (mode ? options[0].id : last),
+  );
   const [to, setTo] = useState(seed?.to || "");
   const dest =
     options.find((p) => p.id === to && p.id !== place) ||
@@ -444,7 +465,9 @@ function EntryForm({ d }: { d: Data }) {
     seed ? String(Math.abs(seed.amount)) : "",
   );
   const [negative, setNegative] = useState((seed?.amount || 0) < 0);
-  const nav = useNavigate();
+  const back = useReturn();
+  const { once, busy } = useSaving();
+  useKeyboard();
   if (source && !seed) return <Navigate to="/historial" replace />;
   if (
     source &&
@@ -466,7 +489,8 @@ function EntryForm({ d }: { d: Data }) {
     return <Navigate to="/historial" />;
   const transfer = kind === "Traspaso",
     adjust = kind === "Ajuste";
-  const finish = () => nav(old ? "/historial" : "/", { replace: true });
+  const finish = () =>
+    old ? back("/historial", ["/historial"]) : back("/", ["/"]);
   function submit() {
     return run(async () => {
       const entry: Entry = {
@@ -481,6 +505,7 @@ function EntryForm({ d }: { d: Data }) {
         ...(transfer ? { to: dest?.id } : adjust ? {} : { category }),
       };
       await saveEntry(d, entry);
+      saved();
       finish();
     });
   }
@@ -510,7 +535,7 @@ function EntryForm({ d }: { d: Data }) {
         className="moneyForm"
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          void once(submit);
         }}
       >
         <label className="amount">
@@ -518,6 +543,8 @@ function EntryForm({ d }: { d: Data }) {
           <input
             required
             aria-label="Monto"
+            autoFocus={!old}
+            enterKeyHint="done"
             inputMode="numeric"
             placeholder="$0"
             style={{ fontSize: amount.length > 10 ? 28 : 42 }}
@@ -552,38 +579,43 @@ function EntryForm({ d }: { d: Data }) {
           </>
         ) : (
           !transfer && (
-            <label>
-              Categoría
-              <select value={category} onChange={(e) => setCat(e.target.value)}>
-                <CategoryOptions d={d} selected={category} />
-              </select>
-            </label>
+            <fieldset className="choices">
+              <legend>Categoría</legend>
+              <div>
+                {labels(d)
+                  .filter((c) => c.active || c.id === category)
+                  .map((c) => (
+                    <button
+                      type="button"
+                      key={c.id}
+                      aria-pressed={category === c.id}
+                      onClick={() => setCat(c.id)}
+                    >
+                      <Badge c={c} />
+                      <span>
+                        {c.name}
+                        {!c.active ? " (archivada)" : ""}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </fieldset>
           )
         )}
-        <label>
-          {transfer ? "Desde" : "Lugar"}
-          <select value={place} onChange={(e) => setPlace(e.target.value)}>
-            {options.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <PlaceButtons
+          title={transfer ? "Desde" : "Lugar"}
+          options={options}
+          value={place}
+          choose={setPlace}
+        />
         {transfer &&
           (dest ? (
-            <label>
-              Hacia
-              <select value={dest.id} onChange={(e) => setTo(e.target.value)}>
-                {options
-                  .filter((p) => p.id !== place)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <PlaceButtons
+              title="Hacia"
+              options={options.filter((p) => p.id !== place)}
+              value={dest.id}
+              choose={setTo}
+            />
           ) : (
             <Link className="text" to="/ajustes">
               Activa otro lugar en Ajustes
@@ -608,12 +640,14 @@ function EntryForm({ d }: { d: Data }) {
           toggle={toggle}
           copy={old ? "/duplicar/" + old.id : undefined}
         />
-        <button
-          className="primary"
-          disabled={!Number(amount) || (transfer && !dest)}
-        >
-          Guardar
-        </button>
+        <div className="saveDock">
+          <button
+            className="primary"
+            disabled={busy || !Number(amount) || (transfer && !dest)}
+          >
+            Guardar
+          </button>
+        </div>
       </form>
       {old && (
         <button
@@ -752,9 +786,10 @@ function SettingsPage({ d }: { d: Data }) {
   );
 }
 function Scroll() {
+  useVisit();
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (document.querySelector(".moneyForm")) return;
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
       document.querySelector("main.appView")?.animate?.(
         [
@@ -767,6 +802,7 @@ function Scroll() {
   return null;
 }
 function App() {
+  const [visits] = useState(createVisits);
   const [day, setDay] = useState(today);
   useEffect(() => {
     void run(() => postIncomes(day));
@@ -793,69 +829,80 @@ function App() {
       </HashRouter>
     );
   return (
-    <HashRouter>
-      <Scroll />
-      <main className="appView">
-        <Routes>
-          <Route
-            path="/"
-            element={<Home d={d} layout={layout} device={device} />}
-          />
-          <Route path="/menu" element={<Menu />} />
-          {["/guia", "/perfil", "/compartir", "/novedades"].map((path) => (
-            <Route
-              key={path}
-              path={path}
-              element={
-                <Suspense fallback={<p>Abriendo Mi saldo…</p>}>
-                  <Community device={device} />
-                </Suspense>
-              }
-            />
-          ))}
-          <Route path="/personalizar" element={<Customize layout={layout} />} />
-          <Route path="/plan/:tab?" element={<Planner d={d} />} />
-          <Route path="/metas/:id?" element={<Goals d={d} />} />
-          <Route path="/resumen" element={<Report d={d} />} />
-          <Route path="/prestamos/:id?" element={<Loans d={d} />} />
-          <Route path="/tarjeta/:mode?/:key?" element={<CardPage d={d} />} />
-          <Route path="/cuentas" element={<Accounts d={d} />} />
-          <Route path="/cuentas/nueva" element={<NewBill d={d} />} />
-          <Route path="/cuentas/:bill/:index" element={<Details d={d} />} />
-          <Route
-            path="/agregar/:mode?/:location?"
-            element={<Editor key="new" d={d} />}
-          />
-          <Route path="/editar/:id" element={<Editor key="edit" d={d} />} />
-          <Route path="/duplicar/:source" element={<Editor d={d} />} />
-          <Route path="/categorias" element={<Categories d={d} />} />
-          <Route
-            path="/historial"
-            element={
-              <>
-                <Header title="Historial" />
-                <List d={d} all />
-              </>
-            }
-          />
-          <Route path="/ajustes" element={<SettingsPage d={d} />} />
-          <Route path="*" element={<Navigate to="/" />} />
-        </Routes>
-      </main>
-      <nav aria-label="Principal">
-        <NavLink to="/">
-          <House />
-          Inicio
-        </NavLink>
-        <NavLink className="add" to="/agregar">
-          <Plus size={21} />
-          Agregar
-        </NavLink>
-        <NavLink to="/historial">
-          <History />
-          Historial
-        </NavLink>
-      </nav>
+    <HashRouter useTransitions={false}>
+      <Visits.Provider value={visits}>
+        <LastPlace.Provider value={device.lastPlace}>
+          <Scroll />
+          <SavedNotice />
+          <main className="appView">
+            <Routes>
+              <Route
+                path="/"
+                element={<Home d={d} layout={layout} device={device} />}
+              />
+              <Route path="/menu" element={<Menu />} />
+              {["/guia", "/perfil", "/compartir", "/novedades"].map((path) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={
+                    <Suspense fallback={<p>Abriendo Mi saldo…</p>}>
+                      <Community device={device} />
+                    </Suspense>
+                  }
+                />
+              ))}
+              <Route
+                path="/personalizar"
+                element={<Customize layout={layout} />}
+              />
+              <Route path="/plan/:tab?" element={<Planner d={d} />} />
+              <Route path="/metas/:id?" element={<Goals d={d} />} />
+              <Route path="/resumen" element={<Report d={d} />} />
+              <Route path="/prestamos/:id?" element={<Loans d={d} />} />
+              <Route
+                path="/tarjeta/:mode?/:key?"
+                element={<CardPage d={d} />}
+              />
+              <Route path="/cuentas" element={<Accounts d={d} />} />
+              <Route path="/cuentas/nueva" element={<NewBill d={d} />} />
+              <Route path="/cuentas/:bill/:index" element={<Details d={d} />} />
+              <Route
+                path="/agregar/:mode?/:location?"
+                element={<Editor key="new" d={d} />}
+              />
+              <Route path="/editar/:id" element={<Editor key="edit" d={d} />} />
+              <Route path="/duplicar/:source" element={<Editor d={d} />} />
+              <Route path="/categorias" element={<Categories d={d} />} />
+              <Route
+                path="/historial"
+                element={
+                  <>
+                    <Header title="Historial" />
+                    <List d={d} all />
+                  </>
+                }
+              />
+              <Route path="/ajustes" element={<SettingsPage d={d} />} />
+              <Route path="*" element={<Navigate to="/" />} />
+            </Routes>
+          </main>
+          <nav aria-label="Principal">
+            <NavLink to="/">
+              <House />
+              Inicio
+            </NavLink>
+            <NavLink className="add" to="/agregar">
+              <Plus size={21} />
+              Agregar
+            </NavLink>
+            <NavLink to="/historial">
+              <History />
+              Historial
+            </NavLink>
+          </nav>
+        </LastPlace.Provider>
+      </Visits.Provider>
     </HashRouter>
   );
 }

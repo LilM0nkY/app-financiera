@@ -1,3 +1,4 @@
+import { usePageState } from "./Daily";
 import { lazy, Suspense } from "react";
 const Insights = lazy(() => import("./Insights"));
 import { useState } from "react";
@@ -407,7 +408,7 @@ function Detail({ d, g }: Props & { g: Goal }) {
   );
 }
 export function Report({ d }: Props) {
-  const [selected, select] = useState("");
+  const [selected, select] = usePageState("report", "");
   const [query, setQuery] = useSearchParams();
   const tabs = ["Resumen", "Comparar", "Calendario", "Cierre"];
   const active = query.get("tab") ?? "Resumen";

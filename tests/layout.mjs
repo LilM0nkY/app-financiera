@@ -110,7 +110,8 @@ try {
   await page.locator('a[href="#/personalizar"]').click();
   await click("Restablecer diseño original");
   await click("Guardar diseño");
-  await page.locator(".loanHome").waitFor();
+  await wait("Traspasar");
+  assert.equal(await page.locator(".loanHome").count(), 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await click("Agregar");
   await fill("Monto", "25000");

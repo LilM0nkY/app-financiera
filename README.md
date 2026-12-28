@@ -1,6 +1,14 @@
 # Mi saldo
 
-Etapa 11. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 12. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+
+## Uso diario
+
+En Agregar, toca una categoría y un lugar. El último lugar usado en un gasto, ingreso o pago de cuenta queda seleccionado si sigue activo. Editar un movimiento anterior no cambia esta preferencia. Solo se guarda en el dispositivo y se limpia al importar un respaldo.
+
+El botón Pagar registra la cuenta directamente desde el lugar y en la fecha que ves. Puedes deshacer el pago desde el detalle. Volver recupera los filtros del historial o la fecha del calendario durante la sesión. Las tarjetas y préstamos sin configurar se encuentran en Menú.
+
+La prueba `node tests/daily.mjs` cubre la actualización desde la etapa 11 si existe la copia local, el uso sin conexión, el doble envío, la navegación y el pago desde el calendario.
 
 ## Bienvenida y uso compartido
 

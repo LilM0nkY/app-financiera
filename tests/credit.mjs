@@ -72,7 +72,10 @@ try {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.context().setOffline(true);
   await page.reload();
-  await page.locator(".creditHome").click();
+  {
+    await page.getByLabel("Menú", { exact: true }).click();
+    await click("Tarjetas de crédito");
+  }
   await fill("Cupo total", "300000");
   await fill("Día de facturación", "20");
   await fill("Día de pago", "5");

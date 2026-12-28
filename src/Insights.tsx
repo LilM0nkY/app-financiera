@@ -1,3 +1,6 @@
+import { usePageState } from "./Daily";
+import { Link } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { money, today, displayDate, type Data } from "./model";
 import { dueDate } from "./bills";
@@ -175,7 +178,8 @@ function MonthCalendar({ d, date }: Props) {
   const month = date.slice(0, 7),
     day = today();
   const events = agenda(d, month, day);
-  const [selected, pick] = useState(
+  const [selected, pick] = usePageState(
+    "day" + month,
     day.startsWith(month) ? day : (events[0]?.date ?? date),
   );
   const offset = (new Date(date + "T12:00:00").getDay() + 6) % 7;
@@ -230,15 +234,28 @@ function MonthCalendar({ d, date }: Props) {
         <h2>{displayDate(selected)}</h2>
         {active.length ? (
           <section className="panel stats">
-            {active.map((e, i) => (
-              <div className="metric" key={i}>
-                <div>
-                  <b>{e.name}</b>
-                  <small>{e.detail}</small>
+            {active.map((e, i) =>
+              e.to ? (
+                <Link to={e.to} className="metric" key={i}>
+                  <div>
+                    <b>{e.name}</b>
+                    <small>{e.detail}</small>
+                  </div>
+                  <b style={{ color: colors[e.type] }}>
+                    {money(e.amount)}
+                    <ChevronRight size={15} />
+                  </b>
+                </Link>
+              ) : (
+                <div className="metric" key={i}>
+                  <div>
+                    <b>{e.name}</b>
+                    <small>{e.detail}</small>
+                  </div>
+                  <b style={{ color: colors[e.type] }}>{money(e.amount)}</b>
                 </div>
-                <b style={{ color: colors[e.type] }}>{money(e.amount)}</b>
-              </div>
-            ))}
+              ),
+            )}
           </section>
         ) : (
           <p>Sin movimientos ni vencimientos.</p>

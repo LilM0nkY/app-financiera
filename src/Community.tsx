@@ -268,10 +268,10 @@ function News() {
           <Smartphone size={20} />
         </span>
         <div>
-          <strong>Bienvenida y saldos iniciales</strong>
+          <strong>Movimientos más rápidos</strong>
           <small>
-            Las instalaciones nuevas pueden configurar sus lugares y saldos. Tus
-            datos anteriores se mantienen.
+            Elige categoría y lugar con un toque. Al agregar un movimiento verás
+            seleccionado el último lugar que usaste.
           </small>
         </div>
       </div>
@@ -280,8 +280,11 @@ function News() {
           <UserRound size={20} />
         </span>
         <div>
-          <strong>Un saludo a tu gusto</strong>
-          <small>Cambia tu nombre o deja el saludo sin nombre.</small>
+          <strong>Pagos más simples</strong>
+          <small>
+            Revisa el lugar y la fecha en el detalle de la cuenta y pulsa Pagar.
+            Las tarjetas y préstamos sin configurar siguen en Menú.
+          </small>
         </div>
       </div>
       <Link className="panel featureLink" to="/perfil">

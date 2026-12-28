@@ -1,0 +1,145 @@
+.choices {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.choices legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  flex: 1 0 auto;
+  max-width: 100%;
+  padding: 7px 11px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.choices button svg {
+  flex: none;
+}
+.choices button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #142833;
+  border-color: var(--accent);
+}
+.choices button .icon {
+  width: 22px;
+  height: 22px;
+  background: none !important;
+}
+.choices button small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.appView:has(.moneyForm) {
+  padding-bottom: calc(var(--navSpace) + 60px);
+}
+.saveDock {
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  max-width: 510px;
+  margin: auto;
+  bottom: var(--keyboard, calc(var(--navSpace) - 26px));
+  padding: 12px 18px 7px;
+  background: linear-gradient(transparent, #0e0e10 20%);
+}
+.saveDock .primary {
+  margin: 0;
+}
+html:has(.saveDock) {
+  scroll-padding-bottom: calc(var(--navSpace) + 58px);
+}
+.savedNotice {
+  pointer-events: none;
+  position: fixed;
+  z-index: 10;
+  bottom: var(--navSpace);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #20372c;
+  color: #a4f6c0;
+  padding: 12px 18px;
+  border-radius: 25px;
+  white-space: nowrap;
+  font-size: 14px;
+  box-shadow: 0 4px 18px #0006;
+}
+.dashboard:not(.dense) [data-block] {
+  margin-top: 9px;
+}
+.dashboard:not(.dense) .launchers {
+  margin-block: 14px;
+}
+.dashboard:not(.dense) .place,
+.dashboard:not(.dense) .dailyHome {
+  padding-block: 11px;
+}
+.appView .movement {
+  padding: 10px 12px;
+  gap: 9px;
+  margin-block: 6px;
+  border-radius: 16px;
+}
+.appView .movement .icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+}
+.appView .historyDay {
+  margin: 16px 0 7px;
+}
+.appView a.metric {
+  justify-content: space-between;
+  font-weight: 400;
+  text-align: left;
+  border-radius: 0;
+}
+.appView a.metric b:last-child {
+  display: flex;
+  align-items: center;
+}
+
+.appView:has(.moneyForm) header {
+  margin-bottom: 10px;
+}
+.appView .moneyForm .amount {
+  padding-block: 10px 7px;
+  margin: 10px 0;
+}
+.moneyForm .choices {
+  margin-top: 10px;
+}
+.moneyForm label:not(.amount) {
+  margin-block: 9px;
+}
+.appView .searchBox input[type="search"]:focus:not(.amount input) {
+  outline: none;
+}
+.appView .searchBox:focus-within {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+html[style*="--keyboard"] nav[aria-label="Principal"] {
+  visibility: hidden;
+}

@@ -57,7 +57,11 @@ try {
   await wait("16%");
   await click("Inicio");
   await wait("$190.000");
-  await p.locator(".creditHome").click();
+  if (migrate) await p.locator(".creditHome").click();
+  else {
+    await p.getByLabel("Menú", { exact: true }).click();
+    await click("Tarjetas de crédito");
+  }
   await fill("Cupo total", "300000");
   await fill("Día de facturación", "31");
   await fill("Día de pago", "5");
@@ -96,9 +100,7 @@ try {
   await wait("Categorías");
   await click("Agregar");
   await fill("Monto", "12500");
-  await p
-    .getByRole("combobox", { name: "Categoría" })
-    .selectOption({ label: "Mascotas" });
+  await p.getByRole("button", { name: "Mascotas", exact: true }).click();
   await fill("Descripción", "Veterinaria del jardín");
   await click("Favorito");
   await shot("entrada");

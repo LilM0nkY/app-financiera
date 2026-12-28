@@ -224,7 +224,14 @@ export async function change(snapshot: Data, update: () => Promise<unknown>) {
 export const savePlace = (d: Data, p: Place) =>
   change(d, () => db.places.put(p));
 export const saveEntry = (d: Data, m: Entry) =>
-  change(d, () => db.entries.put(m));
+  change(d, async () => {
+    await db.entries.put(m);
+    if (
+      (m.kind === "Gasto" || m.kind === "Ingreso") &&
+      !d.entries.some((e) => e.id === m.id)
+    )
+      await db.device.update("local", { lastPlace: m.place });
+  });
 export const removeEntry = (d: Data, m: Entry) =>
   change(d, () => db.entries.delete(m.id));
 export const saveBill = (d: Data, b: Bill) => change(d, () => db.bills.put(b));
@@ -239,6 +246,7 @@ export const pay = (d: Data, row: Due, place: string, date: string) =>
     const { bill, entry } = paymentFor(row, place, date);
     await db.entries.add(entry);
     await db.bills.put(bill);
+    await db.device.update("local", { lastPlace: place });
   });
 export const undo = (d: Data, row: Due) =>
   change(d, async () => {
@@ -264,6 +272,7 @@ export async function restore(d: Data, raw: string) {
   )
     return;
   await change(d, async () => {
+    await db.device.update("local", { lastPlace: undefined });
     await db.entries.clear();
     await db.places.clear();
     await db.bills.clear();

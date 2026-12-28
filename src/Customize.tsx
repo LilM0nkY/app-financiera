@@ -1,3 +1,4 @@
+import { usePageState } from "./Daily";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -113,7 +114,7 @@ export function QuickLinks({ layout }: { layout: Layout }) {
   );
 }
 export function Menu() {
-  const [filter, set] = useState("");
+  const [filter, set] = usePageState("menu", "");
   const query = normalize(filter);
   const extras = (
     [

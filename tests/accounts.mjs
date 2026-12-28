@@ -87,7 +87,6 @@ try {
   await shot("accounts");
   await page.locator(".due").first().click();
   await click("Pagar $35.000");
-  await click("Confirmar pago");
   await wait("1 de 3 pagadas · Faltan $60.000");
   await click("Inicio");
   await wait("$165.000");
@@ -112,7 +111,8 @@ try {
   await click("Apartados");
   await click("Bicicleta");
   await click("Pagar $30.000");
-  await click("Confirmar pago");
+  await wait("Total reservado");
+  await click("Pendientes");
   await wait("2 de 3 pagadas · Faltan $30.000");
   await click("Inicio");
   await wait("$135.000");
@@ -148,9 +148,8 @@ try {
   await click("Inicio");
   await wait("$108.000");
   await click("Ejemplo único");
+  await page.getByRole("button", { name: /^Cuenta / }).click();
   await click("Pagar $15.000");
-  await page.locator("select").selectOption("l1");
-  await click("Confirmar pago");
   await wait("Agregar cuenta o cuotas");
   await click("Inicio");
   await wait("−$15.000");

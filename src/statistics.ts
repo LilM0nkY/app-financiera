@@ -2,7 +2,7 @@ import type { Data } from "./model";
 import { monthly } from "./savings";
 import { categoryFor } from "./personal";
 import { calendar, historyRows } from "./credit";
-import { linked, summary } from "./bills";
+import { duePath, linked, summary } from "./bills";
 import { loanStatus } from "./debts";
 import { monthEnd, scheduled, addDays } from "./planning";
 
@@ -94,6 +94,7 @@ export function variation(now: number, prior: number) {
   };
 }
 export type DayEvent = {
+  to?: string;
   date: string;
   name: string;
   detail: string;
@@ -130,6 +131,7 @@ export function agenda(d: Data, month: string, day: string) {
       events.push({
         date: r.date,
         name: r.bill.name,
+        to: duePath(r),
         detail: r.date < day ? "Pago atrasado" : "Por pagar",
         amount: r.amount,
         type: "Pendiente",

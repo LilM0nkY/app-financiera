@@ -69,7 +69,11 @@ try {
   await wait("Modificar");
   await click("Inicio");
   await wait("$195.000");
-  await page.locator(".creditHome").click();
+  if (migrate) await page.locator(".creditHome").click();
+  else {
+    await page.getByLabel("Menú", { exact: true }).click();
+    await click("Tarjetas de crédito");
+  }
   await fill("Cupo total", "300000");
   await fill("Día de facturación", "31");
   await fill("Día de pago", "5");

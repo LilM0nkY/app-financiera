@@ -1,9 +1,9 @@
 import type { Data, Entry, Place } from "./model";
 
-export const release = 11;
+export const release = 12;
 // Only the public start URL belongs in links, clipboard text and the QR.
 export const publicLink = "https://lilm0nky.github.io/app-financiera/";
-export type Device = { name: string; seen: number };
+export type Device = { name: string; seen: number; lastPlace?: string };
 export type Opening = { id: string; name: string; amount: number };
 
 export function profileName(input: string) {

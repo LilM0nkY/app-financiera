@@ -48,7 +48,7 @@ try {
     await fill("Monto", String(Math.abs(amount)));
     await page.locator("input[type=date]").fill(day);
     await click("Guardar");
-    await page.locator(".creditHome").waitFor();
+    await page.locator(".hero").waitFor();
   };
   for (let i = 0; i < 5; i++) {
     const month = "2026-" + String(i + 8).padStart(2, "0");
@@ -60,7 +60,11 @@ try {
   await fill("Monto", "200000");
   await click("Guardar");
 
-  await page.locator(".creditHome").click();
+  if (migrate) await page.locator(".creditHome").click();
+  else {
+    await page.getByLabel("Menú", { exact: true }).click();
+    await click("Tarjetas de crédito");
+  }
   await fill("Cupo total", "300000");
   await fill("Día de facturación", "20");
   await fill("Día de pago", "25");

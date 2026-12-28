@@ -1,3 +1,13 @@
+import {
+  usePageState,
+  useDefaultPlace,
+  PlaceButtons,
+  BackButton,
+  useReturn,
+  useSaving,
+  saved,
+} from "./Daily";
+import { duePath as path } from "./bills";
 import { useState } from "react";
 import { Link, useNavigate, useParams, Navigate } from "react-router-dom";
 import {
@@ -27,12 +37,6 @@ import "./accounts.css";
 import { calendar } from "./credit";
 import { CalendarButton } from "./CalendarButton";
 type Props = { d: Data };
-const path = (r: Due) =>
-  r.bill.id.startsWith("loan:")
-    ? "/prestamos/" + r.bill.id.split(":")[1]
-    : r.bill.id.startsWith("tc:")
-      ? "/tarjeta/factura/" + r.bill.id.slice(3)
-      : "/cuentas/" + r.bill.id + "/" + r.index;
 const dateLabel = (r: Due) =>
   r.payment
     ? "Pagada"
@@ -55,9 +59,7 @@ export function Back({
 }) {
   return (
     <header>
-      <Link className="circle" aria-label="Volver" to={to}>
-        <ChevronLeft />
-      </Link>
+      <BackButton to={to} />
       <h1>{title}</h1>
     </header>
   );
@@ -154,8 +156,8 @@ export function HomeAccounts({
   );
 }
 export function Accounts({ d }: Props) {
-  const [tab, select] = useState("Pendientes");
-  const [selectedMonth, setMonth] = useState("");
+  const [tab, select] = usePageState("tab", "Pendientes");
+  const [selectedMonth, setMonth] = usePageState("month", "");
   const month = selectedMonth || today().slice(0, 7) + "-01";
   const all = summary(calendar(d), today(), month);
   const rows = all.rows.filter((r) =>
@@ -317,14 +319,16 @@ export function Amount({
 }
 export function useSave() {
   const nav = useNavigate();
-  return async (fn: () => Promise<unknown>, to?: string) => {
-    try {
-      await fn();
-      if (to) nav(to, { replace: true });
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "No se pudo guardar.");
-    }
-  };
+  const { once } = useSaving();
+  return (fn: () => Promise<unknown>, to?: string) =>
+    once(async () => {
+      try {
+        await fn();
+        if (to) nav(to, { replace: true });
+      } catch (e) {
+        alert(e instanceof Error ? e.message : "No se pudo guardar.");
+      }
+    });
 }
 export function NewBill({ d }: Props) {
   const [kind, choose] = useState<Bill["kind"]>("Única");
@@ -438,7 +442,9 @@ function PeriodView({ d, r }: Props & { r: Due }) {
   const { bill: b, index: i } = r;
   const [mode, open] = useState("");
   const [value, set] = useState(0);
-  const [place, choose] = useState(d.places.find((p) => p.active)!.id);
+  const last = useDefaultPlace(d.places);
+  const [place, choose] = useState(last);
+  const back = useReturn();
   const [date, setDate] = useState(today());
   const save = useSave();
   const { paid, remaining } = progress(b);
@@ -488,18 +494,7 @@ function PeriodView({ d, r }: Props & { r: Due }) {
           </>
         )}
       </section>
-      {!entry && (
-        <CalendarButton
-          id={b.id + "-" + i}
-          name={
-            b.name +
-            (b.kind === "Cuotas"
-              ? " · Cuota " + (i + 1) + " de " + b.count
-              : "")
-          }
-          date={r.date}
-        />
-      )}
+
       {b.kind !== "Única" && (
         <div className="actions">
           {i > 0 && (
@@ -536,6 +531,92 @@ function PeriodView({ d, r }: Props & { r: Due }) {
         </>
       ) : (
         <>
+          {!mode ? (
+            <>
+              <PlaceButtons
+                title="Pagar desde"
+                options={d.places.filter((p) => p.active)}
+                value={place}
+                choose={choose}
+                balances={byPlace}
+              />
+              <label>
+                Fecha de pago
+                <span className="date">
+                  {displayDate(date)}
+                  <input
+                    type="date"
+                    value={date}
+                    max={today()}
+                    onChange={(e) => setDate(e.target.value)}
+                  />
+                </span>
+              </label>
+              <p>
+                {r.reserved > 0 &&
+                  "Se liberará el apartado de " +
+                    money(r.reserved) +
+                    " al pagar."}
+                {byPlace.get(place)! < r.amount &&
+                  " El lugar quedará con saldo negativo."}
+              </p>
+              <button
+                className="primary"
+                disabled={!date || date > today()}
+                onClick={() =>
+                  save(async () => {
+                    await pay(d, r, place, date);
+                    saved();
+                    back("/cuentas", ["/cuentas", "/resumen"]);
+                  })
+                }
+              >
+                Pagar {money(r.amount)}
+              </button>
+              <button
+                className="text wide"
+                onClick={() => {
+                  set(r.amount);
+                  open("edit");
+                }}
+              >
+                Editar monto
+              </button>
+            </>
+          ) : (
+            <>
+              <Amount
+                title={
+                  mode === "reserve"
+                    ? "Total a dejar apartado"
+                    : "Monto de este vencimiento"
+                }
+                value={value}
+                set={set}
+              />
+              {mode === "reserve" ? (
+                <p>
+                  {value > r.amount
+                    ? "El apartado supera el monto de la cuenta."
+                    : "Indica el total reservado para este vencimiento. Usa cero para liberarlo."}
+                </p>
+              ) : (
+                <p>El cambio solo se aplica a este vencimiento.</p>
+              )}
+              <button
+                className="primary"
+                disabled={mode === "reserve" ? value > r.amount : !value}
+                onClick={() => changeAmount(mode === "reserve")}
+              >
+                {mode === "reserve" ? "Guardar apartado" : "Guardar monto"}
+              </button>
+            </>
+          )}
+          {mode && (
+            <button className="text wide" onClick={() => open("")}>
+              Cancelar
+            </button>
+          )}
           <div className="spread">
             <h2>Apartado</h2>
             <button
@@ -565,97 +646,19 @@ function PeriodView({ d, r }: Props & { r: Due }) {
                     " desde este mes"}
             </small>
           </section>
-          {mode === "pay" ? (
-            <>
-              <h2>Registrar pago</h2>
-              <label>
-                Pagar desde
-                <select value={place} onChange={(e) => choose(e.target.value)}>
-                  {d.places
-                    .filter((p) => p.active)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} · {money(byPlace.get(p.id)!)}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                Fecha de pago
-                <span className="date">
-                  {displayDate(date)}
-                  <input
-                    type="date"
-                    value={date}
-                    max={today()}
-                    onChange={(e) => setDate(e.target.value)}
-                  />
-                </span>
-              </label>
-              <p>
-                Se registrará un gasto de {money(r.amount)} y se liberará el
-                apartado.
-                {byPlace.get(place)! < r.amount &&
-                  " El lugar quedará con saldo negativo."}
-              </p>
-              <button
-                className="primary"
-                disabled={!date || date > today()}
-                onClick={() => save(() => pay(d, r, place, date), "/cuentas")}
-              >
-                Confirmar pago
-              </button>
-            </>
-          ) : mode ? (
-            <>
-              <Amount
-                title={
-                  mode === "reserve"
-                    ? "Total a dejar apartado"
-                    : "Monto de este vencimiento"
-                }
-                value={value}
-                set={set}
-              />
-              {mode === "reserve" ? (
-                <p>
-                  {value > r.amount
-                    ? "El apartado supera el monto de la cuenta."
-                    : "Indica el total reservado para este vencimiento. Usa cero para liberarlo."}
-                </p>
-              ) : (
-                <p>El cambio solo se aplica a este vencimiento.</p>
-              )}
-              <button
-                className="primary"
-                disabled={mode === "reserve" ? value > r.amount : !value}
-                onClick={() => changeAmount(mode === "reserve")}
-              >
-                {mode === "reserve" ? "Guardar apartado" : "Guardar monto"}
-              </button>
-            </>
-          ) : (
-            <>
-              <button className="primary" onClick={() => open("pay")}>
-                Pagar {money(r.amount)}
-              </button>
-              <button
-                className="text wide"
-                onClick={() => {
-                  set(r.amount);
-                  open("edit");
-                }}
-              >
-                Editar monto
-              </button>
-            </>
-          )}
-          {mode && (
-            <button className="text wide" onClick={() => open("")}>
-              Cancelar
-            </button>
-          )}
         </>
+      )}
+      {!entry && (
+        <CalendarButton
+          id={b.id + "-" + i}
+          name={
+            b.name +
+            (b.kind === "Cuotas"
+              ? " · Cuota " + (i + 1) + " de " + b.count
+              : "")
+          }
+          date={r.date}
+        />
       )}
       <details>
         <summary>
