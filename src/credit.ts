@@ -274,7 +274,10 @@ export type HistoryItem = Omit<Entry, "kind"> & {
   url?: string;
 };
 export function historyRows(d: Data) {
-  const result: HistoryItem[] = [...d.entries];
+  // Ignore expense labels on older income records without changing stored entries.
+  const result: HistoryItem[] = d.entries.map((m) =>
+    m.kind === "Ingreso" && m.category ? { ...m, category: undefined } : m,
+  );
   for (const l of d.debts?.loans ?? []) result.push(...loanMoves(l));
   for (const c of cards(d)) {
     for (const p of c.purchases)

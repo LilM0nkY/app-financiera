@@ -89,6 +89,8 @@ try {
   await wait("80%");
   await click("Ingresos");
   await click("Programar ingreso");
+  await p.getByLabel("Nombre del ingreso").waitFor();
+  assert.equal(await p.getByLabel("Categoría", { exact: true }).count(), 0);
   await fill("Nombre del ingreso", "Sueldo");
   await fill("Monto del ingreso", "250000");
   await fill("Primera fecha", "2027-02-04");

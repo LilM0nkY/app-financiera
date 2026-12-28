@@ -459,7 +459,9 @@ function EntryForm({ d }: { d: Data }) {
   const dest =
     options.find((p) => p.id === to && p.id !== place) ||
     options.find((p) => p.id !== place);
-  const [category, setCat] = useState(seed?.category || categories[0]);
+  const [category, setCat] = useState(
+    (seed?.kind === "Gasto" && seed.category) || categories[0],
+  );
   const [date, setDate] = useState(old?.date || today());
   const [amount, setAmount] = useState(
     seed ? String(Math.abs(seed.amount)) : "",
@@ -502,7 +504,7 @@ function EntryForm({ d }: { d: Data }) {
         ...(description.trim() ? { description: description.trim() } : {}),
         ...(favorite ? { favorite: true } : {}),
         amount: Number(amount) * (adjust && negative ? -1 : 1),
-        ...(transfer ? { to: dest?.id } : adjust ? {} : { category }),
+        ...(transfer ? { to: dest?.id } : kind === "Gasto" ? { category } : {}),
       };
       await saveEntry(d, entry);
       saved();
@@ -578,7 +580,7 @@ function EntryForm({ d }: { d: Data }) {
             </p>
           </>
         ) : (
-          !transfer && (
+          kind === "Gasto" && (
             <fieldset className="choices">
               <legend>Categoría</legend>
               <div>

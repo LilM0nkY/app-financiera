@@ -11,7 +11,7 @@ export type Income = {
   id: string;
   name: string;
   amount: number;
-  category: string;
+  category?: string; // Legacy income schedules
   place: string;
   first: string;
   frequency: (typeof frequencies)[number];
@@ -60,7 +60,6 @@ export function catchUp(plan: Plan, day: string) {
         kind: "Ingreso",
         date,
         place: r.place,
-        category: r.category,
         description: r.name,
         amount: r.amount,
         created: Date.now(),
@@ -226,13 +225,13 @@ export function validatePlan(d: Data, unique: (id: string) => void) {
     unique(r.id);
     const p = d.places.find((x) => x.id === r.place);
     check(
-      Object.keys(r).length === 9 &&
+      Object.keys(r).length === (Object.hasOwn(r, "category") ? 9 : 8) &&
         typeof r.name === "string" &&
         r.name.trim() &&
         r.name.length <= 50 &&
         Number.isSafeInteger(r.amount) &&
         r.amount > 0 &&
-        cats.has(r.category) &&
+        (r.category === undefined || cats.has(r.category)) &&
         frequencies.includes(r.frequency) &&
         validDate(r.first) &&
         r.first >= "1900-01-01" &&

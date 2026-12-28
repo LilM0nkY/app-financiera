@@ -12,7 +12,7 @@ import {
   Copy,
 } from "lucide-react";
 import { Back, Amount, useSave } from "./Accounts";
-import { CategoryOptions, Badge } from "./Personalize";
+import { Badge } from "./Personalize";
 import { labels, categoryFor } from "./personal";
 import { savePlan } from "./db";
 import { dueDate } from "./bills";
@@ -384,33 +384,23 @@ function Incomes({ d }: Props) {
             />
           </span>
         </label>
-        <div className="cutFields">
-          <label>
-            Lugar
-            <select
-              value={edit.place}
-              onChange={(e) => setEdit({ ...edit, place: e.target.value })}
-            >
-              {d.places
-                .filter((p) => p.active || p.id === edit.place)
-                .map((p) => (
-                  <option value={p.id} key={p.id}>
-                    {p.name}
-                    {!p.active ? " (archivado)" : ""}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Categoría
-            <select
-              value={edit.category}
-              onChange={(e) => setEdit({ ...edit, category: e.target.value })}
-            >
-              <CategoryOptions d={d} selected={edit.category} />
-            </select>
-          </label>
-        </div>
+        <label>
+          Lugar
+          <select
+            value={edit.place}
+            onChange={(e) => setEdit({ ...edit, place: e.target.value })}
+          >
+            {d.places
+              .filter((p) => p.active || p.id === edit.place)
+              .map((p) => (
+                <option value={p.id} key={p.id}>
+                  {p.name}
+                  {!p.active ? " (archivado)" : ""}
+                </option>
+              ))}
+          </select>
+        </label>
+
         <p>
           {edit.through
             ? "Los cambios se aplican después del " +
@@ -500,7 +490,6 @@ function Incomes({ d }: Props) {
             amount: 0,
             frequency: "Mensual",
             place: d.places.find((p) => p.active)!.id,
-            category: "Otros",
             first: today(),
             through: "",
             active: true,

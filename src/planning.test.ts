@@ -273,3 +273,24 @@ describe("Respaldo y referencias", () => {
       }),
     ).toThrow());
 });
+
+it("admite ingresos sin categoría y omite la categoría de los programas anteriores", () => {
+  const { category, ...income } = salary;
+  const plan = { budgets: [], incomes: [income] };
+  const result = catchUp(plan, salary.first);
+  expect(result.entries).toHaveLength(1);
+  expect(result.entries[0]).not.toHaveProperty("category");
+  expect(catchUp(d.plan!, salary.first).entries[0]).not.toHaveProperty(
+    "category",
+  );
+  expect(
+    balances(validate({ ...d, plan, entries: result.entries })).total,
+  ).toBe(salary.amount);
+  expect(() =>
+    validate({
+      ...d,
+      plan,
+      entries: [{ ...result.entries[0], kind: "Gasto" }],
+    }),
+  ).toThrow();
+});

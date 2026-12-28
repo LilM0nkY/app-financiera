@@ -155,7 +155,7 @@ export function validate(data: Data) {
       "Elige dos lugares distintos.",
     );
     check(
-      ["Gasto", "Ingreso"].includes(m.kind)
+      m.kind === "Gasto" || (m.kind === "Ingreso" && m.category !== undefined)
         ? categories.includes(m.category!)
         : m.category === undefined,
     );

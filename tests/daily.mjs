@@ -60,6 +60,17 @@ try {
   await p.reload();
   await wait("$100.000");
   assert.equal(await p.locator(".creditHome,.loanHome").count(), 0);
+  await p.locator(".movement").getByText("Ingreso", { exact: true }).click();
+  await wait("Editar movimiento");
+  assert.equal(
+    await p
+      .locator(".choices legend")
+      .allTextContents()
+      .then((x) => x.includes("Categoría")),
+    false,
+  );
+  await btn("Volver").click();
+  await wait("$100.000");
   await shot("inicio");
   await p.locator("nav .add").tap();
   await label("Monto").waitFor();
@@ -70,6 +81,10 @@ try {
   );
   await label("Monto").fill("12500");
   await btn("Transporte").click();
+  await btn("Ingreso").click();
+  assert.equal(await btn("Transporte").count(), 0);
+  await btn("Gasto").click();
+  assert.equal(await btn("Transporte").getAttribute("aria-pressed"), "true");
   await btn("Cuenta").click();
   await shot("agregar");
   for (const width of [320, 390]) {
