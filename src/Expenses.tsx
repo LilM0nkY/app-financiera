@@ -1,3 +1,4 @@
+import { RegisterSimulation } from "./RegisterSimulation";
 import { cycle } from "./credit";
 import { allocate, validParts, type Part } from "./payments";
 import { useState } from "react";
@@ -178,7 +179,8 @@ export function Expenses({ d }: { d: Data }) {
 
 export function ExpenseSimulator({ d }: { d: Data }) {
   const [query] = useSearchParams();
-  const item = d.plan?.expenses?.find((x) => x.id === query.get("gasto"));
+  const plannedId = query.get("gasto");
+  const item = d.plan?.expenses?.find((x) => x.id === plannedId);
   const methods = paymentMethods(d);
   const last = useDefaultPlace(d.places);
   const [amount, setAmount] = useState(item?.amount ?? 0);
@@ -264,6 +266,18 @@ export function ExpenseSimulator({ d }: { d: Data }) {
           )}
         </section>
       )}
+      {result &&
+        (plannedId && !item ? (
+          <p>Este gasto previsto ya no está disponible.</p>
+        ) : (
+          <RegisterSimulation
+            d={d}
+            amount={amount}
+            parts={parts}
+            date={today()}
+            planned={item}
+          />
+        ))}
     </>
   );
 }

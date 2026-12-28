@@ -1,3 +1,5 @@
+import { RegisterSimulation } from "./RegisterSimulation";
+import { cardKey } from "./payments";
 import { useState } from "react";
 import {
   Link,
@@ -95,8 +97,8 @@ export function Simulator({ d, initial }: Props & { initial: Card }) {
         <DateInput label="Fecha de compra" value={date} set={choose} />
       </div>
       <p>
-        Usa el costo adicional total que te informaron o deja cero. La
-        simulación no registra la compra.
+        Usa el costo adicional total que te informaron o deja cero. La compra
+        solo se registra al confirmar.
       </p>
       {result ? (
         <>
@@ -117,6 +119,13 @@ export function Simulator({ d, initial }: Props & { initial: Card }) {
           {result.free < 0 && (
             <p className="late">Superarías el cupo en {money(-result.free)}.</p>
           )}
+          <RegisterSimulation
+            d={d}
+            amount={result.total}
+            date={date}
+            parts={[{ key: cardKey(c), amount: result.total, count: +count }]}
+            destination={cardPath(c)}
+          />
           <h2>Impacto por factura</h2>
           {result.schedule.map((r, i) => (
             <section className="panel loanRow" key={r.close}>

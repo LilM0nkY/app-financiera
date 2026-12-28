@@ -4,6 +4,8 @@ Etapa 12. App personal en React, TypeScript y Vite. Los movimientos solo se guar
 
 ## Uso diario
 
+En Simular un gasto o Simular cuotas, toca Registrar gasto para revisar el monto, la fecha, los métodos y las cuotas. Puedes elegir una categoría (Otros por defecto) y completar la descripción. Cancelar conserva la simulación. Guardar gasto registra una sola compra y, si partiste de un gasto previsto, reemplaza la previsión. Las simulaciones con fecha futura se pueden registrar cuando llega la fecha.
+
 En Agregar → Gasto, elige el primer lugar y toca Combinar métodos. Indica cuánto sale de cada uno. El último cubre el resto. Al elegir crédito, ajusta las cuotas de cada tarjeta y revisa las fechas. El total ingresado se reparte en pesos enteros sin añadir intereses. El historial muestra un solo gasto. Desde la tarjeta también puedes abrirlo para editar o borrar el conjunto. Los pagos de facturas mantienen sus protecciones. La opción también está disponible al registrar una previsión.
 
 En Agregar, toca una categoría y un lugar. El último lugar usado en un gasto, ingreso o pago de cuenta queda seleccionado si sigue activo. Editar un movimiento anterior no cambia esta preferencia. Solo se guarda en el dispositivo y se limpia al importar un respaldo.
@@ -167,7 +169,7 @@ La etapa 7 conserva la tarjeta principal y agrega una tabla para las tarjetas ad
 - **Tarjetas.** Abre Tarjeta de crédito y toca Otra tarjeta. Usa un alias único, sin números de tarjeta. El selector cambia entre tarjetas. Inicio suma la deuda de todas. Cada tarjeta tiene su propio cupo y calendario.
 - **Cargos.** En Registrar compra puedes elegir Saldo inicial para una deuda que aún no hayas registrado. Elige una fecha que la asigne al cierre correcto. El saldo inicial afecta la deuda y el cupo, pero queda fuera del gasto mensual. Los intereses y las comisiones se ingresan manualmente y cuentan como gastos.
 - **Abonos.** En la factura, toca Registrar pago y ajusta el monto. Cada abono descuenta dinero del lugar elegido, recupera cupo y libera la parte usada del apartado. El resto sigue pendiente. Los pagos se deshacen del último al primero. Para corregir una factura con abonos, deshaz primero los pagos. Los pagos reales se hacen por separado en el banco.
-- **Simular cuotas.** Indica el precio y el costo adicional total en pesos. Revisa el cupo restante y el cambio en cada factura. Se reparten los pesos sobrantes entre las primeras cuotas. La simulación no guarda compras ni calcula tasas bancarias.
+- **Simular cuotas.** Indica el precio y el costo adicional total en pesos. Revisa el cupo restante y el cambio en cada factura. Se reparten los pesos sobrantes entre las primeras cuotas. Al registrar el gasto se conserva el total con los costos que ingresaste. La app no calcula tasas bancarias.
 - **Préstamos.** Elige Debo o Me deben. Si el dinero ya está reflejado en tus saldos, ingresa solo el saldo pendiente. Si registras el dinero recibido o entregado, elige el lugar. Las cuotas son mensuales y los abonos cubren primero las más antiguas. El capital y las devoluciones quedan fuera del resumen de ingresos y gastos. Los vencimientos por pagar reducen el disponible según las reglas de las cuentas. Los cobros de hoy y futuros aparecen en la proyección y solo entran al saldo al registrarlos.
 
 Con la vista previa activa ejecuta `node tests/debts.mjs`. Usa datos ficticios en un perfil temporal de Edge a 390 px. Si existe una compilación en .qa/v6, comprueba la migración. También prueba la app sin conexión y la restauración del respaldo.

@@ -64,7 +64,10 @@ try {
   await wait("Salida");
   await shot("previstos");
   await click("Proyección");
-  await p.locator(".projected").filter({ hasText: "Previsto · Salida" }).waitFor();
+  await p
+    .locator(".projected")
+    .filter({ hasText: "Previsto · Salida" })
+    .waitFor();
   await click("Gastos");
   await wait("Salida");
   await click("Simular");
@@ -114,6 +117,81 @@ try {
   await click("Historial");
   await wait("Salida");
   assert.equal(await p.getByText("Salida", { exact: true }).count(), 1);
+
+  await click("Inicio");
+  await click("Planificación");
+  await click("Prever un gasto");
+  await fill("Nombre del gasto", "Viaje de prueba");
+  await fill("Monto previsto", "35001");
+  await click("Guardar previsión");
+  await click("Simular");
+  await click("Combinar otro método");
+  await label("Método 2").selectOption("main");
+  await fill("Monto con Efectivo", "5000");
+  await fill("Cuotas · Tarjeta de crédito", "3");
+  await click("Registrar gasto");
+  const review = p.getByRole("dialog", { name: "Confirmar gasto" });
+  await review.waitFor();
+  assert.equal(await label("Descripción").inputValue(), "Viaje de prueba");
+  for (const text of ["$35.001", "$5.000", "$30.001", "3 cuotas"])
+    await review.getByText(text, { exact: true }).waitFor();
+  await review.getByText("Transporte", { exact: true }).click();
+  await p.screenshot({ path: ".qa/confirmar-gasto.png" });
+  await click("Cancelar");
+  assert.equal(await label("Cuotas · Tarjeta de crédito").inputValue(), "3");
+  assert.equal(await label("Monto con Efectivo").inputValue(), "$5.000");
+  await click("Registrar gasto");
+  await review.locator("form").evaluate((f) => {
+    f.requestSubmit();
+    f.requestSubmit();
+  });
+  await wait("Prever un gasto");
+  assert.equal(await p.locator(".plannedItem").count(), 0);
+  await click("Inicio");
+  await wait("$83.000");
+  await wait("$72.999");
+  await p.reload();
+  await wait("$83.000");
+  await p.locator(".creditHome").click();
+  await click("Simular cuotas");
+  await fill("Precio al contado", "6000");
+  await fill("Intereses y comisiones totales", "300");
+  await fill("Cuotas", "2");
+  await click("Registrar gasto");
+  await review.getByText("$6.300", { exact: true }).first().waitFor();
+  await fill("Descripción", "Prueba tarjeta");
+  await click("Guardar gasto");
+  await wait("Registrar compra");
+  await click("Inicio");
+  await click("Planificación");
+  await click("Simular un gasto");
+  await fill("Total de la compra", "1000");
+  await click("Registrar gasto");
+  await fill("Descripción", "Prueba simple");
+  await click("Guardar gasto");
+  await wait("Prueba simple");
+  await click("Inicio");
+  await wait("$82.000");
+  await label("Ajustes").click();
+  const after = p.waitForEvent("download");
+  await click("Exportar JSON sin cifrar");
+  const data = JSON.parse(readFileSync(await (await after).path(), "utf8"));
+  assert.equal(data.plan.expenses.length, 0);
+  assert.equal(data.entries.length, 5);
+  const trip = data.entries.find((e) => e.description === "Viaje de prueba");
+  assert.equal(trip.category, "Transporte");
+  assert.equal(trip.amount, 35001);
+  assert.deepEqual(trip.parts, [
+    { key: "place:l0", amount: 5000 },
+    { key: "main", amount: 30001, count: 3 },
+  ]);
+  assert.deepEqual(
+    data.card.purchases.map((p) => [p.amount, p.count]),
+    [
+      [30001, 3],
+      [6300, 2],
+    ],
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Plan opcional, simulación combinada, respaldo y registro sin conexión OK",

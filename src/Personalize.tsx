@@ -87,6 +87,35 @@ const colorNames = [
   "Fucsia",
   "Naranja",
 ];
+export function CategoryButtons({
+  d,
+  category,
+  setCat,
+}: Props & { category: string; setCat: (value: string) => void }) {
+  return (
+    <fieldset className="choices">
+      <legend>Categoría</legend>
+      <div>
+        {labels(d)
+          .filter((c) => c.active || c.id === category)
+          .map((c) => (
+            <button
+              type="button"
+              key={c.id}
+              aria-pressed={category === c.id}
+              onClick={() => setCat(c.id)}
+            >
+              <Badge c={c} />
+              <span>
+                {c.name}
+                {!c.active ? " (archivada)" : ""}
+              </span>
+            </button>
+          ))}
+      </div>
+    </fieldset>
+  );
+}
 export function CategoryOptions({
   d,
   selected,

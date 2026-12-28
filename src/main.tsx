@@ -55,6 +55,7 @@ import { summary, linked } from "./bills";
 import { calendar } from "./credit";
 import {
   Badge,
+  CategoryButtons,
   Categories,
   CategoryLink,
   FiltersPanel,
@@ -62,13 +63,7 @@ import {
   QuickAdd,
   ExtraFields,
 } from "./Personalize";
-import {
-  labels,
-  categoryFor,
-  draft,
-  emptyFilters,
-  filterRows,
-} from "./personal";
+import { categoryFor, draft, emptyFilters, filterRows } from "./personal";
 import { CardHome, CardPage } from "./Card";
 import { Goals, Report, Shortcuts } from "./Goals";
 import { savings } from "./savings";
@@ -655,27 +650,7 @@ function EntryForm({ d }: { d: Data }) {
           </>
         ) : (
           kind === "Gasto" && (
-            <fieldset className="choices">
-              <legend>Categoría</legend>
-              <div>
-                {labels(d)
-                  .filter((c) => c.active || c.id === category)
-                  .map((c) => (
-                    <button
-                      type="button"
-                      key={c.id}
-                      aria-pressed={category === c.id}
-                      onClick={() => setCat(c.id)}
-                    >
-                      <Badge c={c} />
-                      <span>
-                        {c.name}
-                        {!c.active ? " (archivada)" : ""}
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            </fieldset>
+            <CategoryButtons d={d} category={category} setCat={setCat} />
           )
         )}
         {mixed ? (
