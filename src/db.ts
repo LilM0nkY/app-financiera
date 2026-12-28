@@ -1,6 +1,13 @@
 import type { Closing } from "./statistics";
 import { initialPrivacy, retry, verifier, type Privacy } from "./protection";
 import { defaults, validLayout, type Layout } from "./layout";
+import {
+  release,
+  profileName,
+  openingData,
+  type Device,
+  type Opening,
+} from "./intro";
 import Dexie, { type Table } from "dexie";
 import { emptyDebts, type Debts, cards } from "./debts";
 import { catchUp, emptyPlan, type Plan } from "./planning";
@@ -28,6 +35,7 @@ const db = new Dexie("mi-saldo") as Dexie & {
   closings: Table<Closing, string>;
   privacy: Table<Privacy, string>;
   layout: Table<Layout, string>;
+  device: Table<Device, string>;
 };
 db.version(1).stores({ places: "id", entries: "id,date,place" });
 db.version(2).stores({ bills: "id" });
@@ -43,6 +51,51 @@ db.version(7).stores({ debts: "" });
 db.version(8).stores({ closings: "month" });
 db.version(9).stores({ privacy: "" });
 db.version(10).stores({ layout: "" });
+// Existing installations keep their former greeting. New databases skip upgrade callbacks.
+db.version(11)
+  .stores({ device: "" })
+  .upgrade(async (tx) => {
+    await tx.table("device").put({ name: "Benji", seen: 10 }, "local");
+  });
+export const readDevice = async () => (await db.device.get("local")) ?? null;
+export async function updateDevice(patch: Partial<Device>) {
+  await db.transaction("rw", db.device, async () => {
+    const device = await readDevice();
+    if (!device) throw Error("Termina la bienvenida antes de continuar.");
+    await db.device.put(
+      { ...device, ...patch, name: profileName(patch.name ?? device.name) },
+      "local",
+    );
+  });
+}
+export async function startDevice(name: string, items?: Opening[]) {
+  await db.transaction("rw", db.tables, async () => {
+    if (await readDevice())
+      throw Error("Esta instalación ya está configurada.");
+    if (items) {
+      const before = await read();
+      if (
+        before.entries.length ||
+        before.bills.length ||
+        before.card ||
+        before.goals.length ||
+        before.plan.incomes.length
+      )
+        throw Error("Ya existen datos. Entra sin configurar para revisarlos.");
+      const initial = openingData(items, today());
+      validate({ ...before, ...initial });
+      // Remove only unused default places on a fresh installation.
+      await db.places.bulkDelete(
+        before.places
+          .filter((p) => !initial.places.some((x) => x.id === p.id))
+          .map((p) => p.id),
+      );
+      await db.places.bulkPut(initial.places);
+      await db.entries.bulkAdd(initial.entries);
+    }
+    await db.device.put({ name: profileName(name), seen: release }, "local");
+  });
+}
 export const readLayout = async () => {
   const value = await db.layout.get("local");
   return value && validLayout(value) ? value : defaults;

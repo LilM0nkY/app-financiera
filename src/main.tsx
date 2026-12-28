@@ -79,7 +79,11 @@ import {
   type Place,
 } from "./model";
 import { read, savePlace, saveEntry, removeEntry } from "./db";
-import { readLayout } from "./db";
+import { readLayout, readDevice, updateDevice } from "./db";
+import { release, type Device } from "./intro";
+import { UserRound, Share, Sparkles, X } from "lucide-react";
+const Welcome = lazy(() => import("./Welcome"));
+const Community = lazy(() => import("./Community"));
 import type { Layout } from "./layout";
 import { QuickLinks, Menu, Customize } from "./Customize";
 import "./design.css";
@@ -238,7 +242,15 @@ function List({
     </>
   );
 }
-function Home({ d, layout }: { d: Data; layout: Layout }) {
+function Home({
+  d,
+  layout,
+  device,
+}: {
+  d: Data;
+  layout: Layout;
+  device: Device;
+}) {
   const accounts = summary(calendar(d), today());
   const { total, byPlace } = balances(d);
   const { settings, lock, locked } = usePrivacy();
@@ -314,7 +326,9 @@ function Home({ d, layout }: { d: Data; layout: Layout }) {
               month: "long",
             })}
           </small>
-          <h1>Hola, Benji</h1>
+          <h1 className="greeting">
+            {device.name ? "Hola, " + device.name : "Hola"}
+          </h1>
         </div>
         <div className="privacyLink">
           {settings.pin && (
@@ -369,6 +383,20 @@ function Home({ d, layout }: { d: Data; layout: Layout }) {
       <BackupNotice d={d} />
 
       <QuickLinks layout={layout} />
+      {device.seen < release && (
+        <div className="panel releaseNotice">
+          <Link to="/novedades">
+            <Sparkles size={19} />
+            Novedades de Mi saldo
+          </Link>
+          <button
+            aria-label="Ocultar novedades"
+            onClick={() => run(() => updateDevice({ seen: release }))}
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
       {layout.order
         .filter((k) => !layout.hidden.includes(k))
         .map((k) => (
@@ -683,6 +711,18 @@ function SettingsPage({ d }: { d: Data }) {
   return (
     <>
       <Header title="Ajustes" />
+      <div className="panel directory">
+        <Link to="/perfil">
+          <UserRound size={19} />
+          Nombre, tutorial y privacidad
+          <ChevronRight size={17} />
+        </Link>
+        <Link to="/compartir">
+          <Share size={18} />
+          Compartir la app
+          <ChevronRight size={17} />
+        </Link>
+      </div>
       <Link className="panel featureLink" to="/personalizar">
         <LayoutDashboard size={19} />
         Personalizar Inicio
@@ -742,14 +782,37 @@ function App() {
   }, []);
   const d = useLiveQuery(read);
   const layout = useLiveQuery(readLayout);
-  if (!d || !layout) return <p>Abriendo tus datos…</p>;
+  const device = useLiveQuery(readDevice);
+  if (!d || !layout || device === undefined) return <p>Abriendo tus datos…</p>;
+  if (!device)
+    return (
+      <HashRouter>
+        <Suspense fallback={<p>Abriendo Mi saldo…</p>}>
+          <Welcome d={d} />
+        </Suspense>
+      </HashRouter>
+    );
   return (
     <HashRouter>
       <Scroll />
       <main className="appView">
         <Routes>
-          <Route path="/" element={<Home d={d} layout={layout} />} />
+          <Route
+            path="/"
+            element={<Home d={d} layout={layout} device={device} />}
+          />
           <Route path="/menu" element={<Menu />} />
+          {["/guia", "/perfil", "/compartir", "/novedades"].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <Suspense fallback={<p>Abriendo Mi saldo…</p>}>
+                  <Community device={device} />
+                </Suspense>
+              }
+            />
+          ))}
           <Route path="/personalizar" element={<Customize layout={layout} />} />
           <Route path="/plan/:tab?" element={<Planner d={d} />} />
           <Route path="/metas/:id?" element={<Goals d={d} />} />

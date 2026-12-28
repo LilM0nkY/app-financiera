@@ -3,6 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   History,
   Wallet,
+  Share,
+  BookOpen,
+  Sparkles,
+  UserRound,
   ChevronRight,
   ArrowUp,
   ArrowDown,
@@ -111,6 +115,18 @@ export function QuickLinks({ layout }: { layout: Layout }) {
 export function Menu() {
   const [filter, set] = useState("");
   const query = normalize(filter);
+  const extras = (
+    [
+      ["/perfil", "Nombre y privacidad", UserRound],
+      ["/guia", "Primeros pasos", BookOpen],
+      ["/novedades", "Novedades", Sparkles],
+      ["/compartir", "Compartir la app", Share],
+    ] as const
+  ).filter(([, title]) =>
+    normalize(
+      title + " " + (title === "Primeros pasos" ? "tutorial" : ""),
+    ).includes(query),
+  );
   const matches = sections
     .map(([title, items]) => ({
       title,
@@ -158,7 +174,23 @@ export function Menu() {
           </div>
         </section>
       ))}
-      {!matches.length && <p>No hay secciones que coincidan.</p>}
+      {extras.length > 0 && (
+        <section>
+          <h2>Mi saldo</h2>
+          <div className="panel directory">
+            {extras.map(([path, title, Icon]) => (
+              <Link key={path} to={path}>
+                <Icon size={19} />
+                {title}
+                <ChevronRight size={16} />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      {!matches.length && !extras.length && (
+        <p>No hay secciones que coincidan.</p>
+      )}
       <Link className="panel featureLink" to="/ajustes">
         <Settings size={19} />
         Ajustes

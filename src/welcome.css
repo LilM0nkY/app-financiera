@@ -1,0 +1,219 @@
+.appView.welcome {
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+.wordmark,
+.introPoint,
+.aboutDisclosure summary,
+.opening,
+.initialReview > div,
+.practice strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wordmark {
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  font-size: 22px;
+  margin: 6px 0 20px;
+}
+.wordmark img {
+  border-radius: 11px;
+}
+.introArt {
+  padding: 24px 19px;
+  border-radius: 23px;
+  display: flex;
+  align-items: center;
+  min-height: clamp(144px, 44vw, 220px);
+  margin: 10px 0 22px;
+}
+.introArt h1 {
+  color: #08273e;
+  font-size: clamp(23px, 6.9vw, 35px);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+.introPoint {
+  margin: 18px 0;
+  align-items: flex-start;
+  font-size: 15px;
+}
+.introPoint .icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+.introPoint + .introPoint .icon {
+  color: #86efac;
+  background: #86efac12;
+}
+.introPoint small {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+.aboutDisclosure {
+  border-top: 1px solid var(--border);
+}
+.installTip {
+  padding: 13px 15px 2px;
+  margin-bottom: 12px;
+  background: #132632;
+  border-radius: 16px;
+}
+.installTip p {
+  color: #ccecff;
+  margin: 0;
+}
+.installTip .aboutDisclosure {
+  border: none;
+  color: var(--accent);
+}
+.installTip details[open] p {
+  margin-bottom: 12px;
+}
+.aboutDisclosure summary {
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 47px;
+}
+.aboutDisclosure summary::-webkit-details-marker {
+  display: none;
+}
+.aboutDisclosure[open] summary svg {
+  transform: rotate(180deg);
+}
+.skipIntro {
+  color: var(--muted);
+  font-size: 13px;
+}
+.welcome header small {
+  margin: 0 0 0 auto;
+}
+.introSteps,
+.guideDots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 21px;
+}
+.introSteps i,
+.guideDots i {
+  flex: 1;
+  height: 4px;
+  border-radius: 12px;
+  background: var(--border);
+}
+.introSteps i:first-child,
+.introSteps .filled,
+.guideDots .filled {
+  background: var(--accent);
+}
+.welcome .opening {
+  margin: 9px 0;
+  gap: 8px;
+  padding: 13px 5px 13px 12px;
+}
+.opening label {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+  margin: 0;
+}
+.opening label + label {
+  flex: 1.17;
+}
+.opening label input {
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: #111115;
+}
+.opening button {
+  margin-top: 20px;
+  color: #fda4af;
+}
+.initialReview > div {
+  justify-content: space-between;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: 14px;
+}
+.initialReview b {
+  max-width: 60%;
+  text-align: right;
+}
+.practice,
+.profileCard,
+.shareCard {
+  padding: 20px;
+  margin: 15px 0;
+}
+.practice h2,
+.profileCard h2 {
+  font-size: 21px;
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+}
+.practice p {
+  font-size: 15px;
+  color: #e1e1ea;
+  line-height: 1.5;
+}
+.practice .tabs {
+  background: #101014;
+}
+.practice strong {
+  margin: 22px 0 12px;
+  font-size: 15px;
+}
+.shareCard {
+  text-align: center;
+  background: linear-gradient(160deg, #153347, #1a1a1e 65%);
+}
+.shareCard .wordmark {
+  justify-content: center;
+}
+.shareCard a {
+  color: var(--accent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  display: block;
+  min-height: 0;
+}
+.shareCard canvas {
+  width: min(100%, 230px) !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  border-radius: 16px;
+}
+.shareCard h2 {
+  margin: 16px 0 10px;
+}
+.appView .welcome .wide,
+.welcome button.wide {
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .introSteps i,
+  .guideDots i {
+    transition: background 0.2s;
+  }
+}
+@media (max-width: 350px) {
+  .opening {
+    flex-wrap: wrap;
+  }
+  .opening label {
+    flex-basis: 40%;
+  }
+  .opening label + label {
+    flex-basis: 55%;
+  }
+  .opening button {
+    margin: 0 0 0 auto;
+  }
+  .introArt {
+    padding: 18px 14px;
+  }
+}

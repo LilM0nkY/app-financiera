@@ -41,6 +41,8 @@ try {
     );
   await page.clock.install({ time: new Date(2027, 0, 15, 12) });
   await page.goto(base);
+  if (!migrate)
+    await page.getByText("Entrar sin configurar", { exact: true }).click();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await click("Agregar");
   await click("Ingreso");

@@ -39,6 +39,8 @@ try {
     );
   await page.clock.setFixedTime(new Date(2027, 0, 15, 12));
   await page.goto(base);
+  if (!migrate)
+    await page.getByText("Entrar sin configurar", { exact: true }).click();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   const movement = async (amount, day) => {
     await click("Agregar");

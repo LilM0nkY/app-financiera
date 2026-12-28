@@ -1,6 +1,21 @@
 # Mi saldo
 
-Etapa 10. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+Etapa 11. App personal en React, TypeScript y Vite. Los movimientos solo se guardan en IndexedDB del navegador donde se registran. No hay sincronización. Usa datos ficticios para probar en Windows.
+
+## Bienvenida y uso compartido
+
+Comparte [Mi saldo](https://lilm0nky.github.io/app-financiera/) desde Menú → Compartir la app o desde Ajustes. El QR se genera en el dispositivo. El botón de compartir entrega el título y el enlace público. El nombre, el saldo y los respaldos se quedan fuera. Si publicas una copia del proyecto bajo otra dirección, actualiza `publicLink` en `src/intro.ts` y la URL esperada en las pruebas.
+
+Cada instalación tiene sus propios datos. Las personas que usen el mismo perfil del navegador en el mismo dispositivo compartirán el acceso a esa información. No hay cuentas separadas dentro de la misma instalación. En iPhone conviene [agregar la app a Inicio](https://support.apple.com/es-cl/guide/iphone/iphea86e5236/ios) antes de ingresar movimientos y abrirla siempre desde el icono.
+
+- **Empezar** permite elegir un apodo opcional, editar los lugares y revisar los saldos. Cada saldo distinto de cero se guarda una vez como ajuste. El tutorial usa ejemplos sin modificar tus registros.
+- **Entrar sin configurar** conserva los tres lugares predeterminados con saldo cero. Puedes cambiar el saludo en Ajustes → Nombre, tutorial y privacidad.
+- **Ya tengo un respaldo** abre Ajustes en la sección de respaldos. Elige Importar respaldo y revisa los datos antes de confirmar el reemplazo.
+- **Menú → Primeros pasos** repite el tutorial. En Novedades se pueden consultar los cambios de la versión.
+
+La tabla local `device` de IndexedDB v11 guarda el saludo y la versión de novedades vista. No se exporta ni se sustituye al importar. Las instalaciones anteriores conservan su saludo y entran directamente a la app, con su bloqueo habitual si corresponde.
+
+Con la vista previa activa ejecuta `node tests/welcome.mjs` para verificar el uso sin red, los perfiles independientes, la lectura del QR, el contenido que se comparte y la restauración. Si está disponible `.qa/v10`, se prueba la actualización con PIN y portada personalizados.
 
 ## Diseño y personalización
 

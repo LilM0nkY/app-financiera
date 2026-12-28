@@ -39,6 +39,8 @@ try {
       }),
     );
   await p.goto(base);
+  if (!migrate)
+    await p.getByText("Entrar sin configurar", { exact: true }).click();
   await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await click("Agregar");
   await click("Ingreso");
@@ -187,13 +189,11 @@ try {
   const restored = p.waitForEvent("dialog", (d) =>
     d.message().includes("Respaldo importado"),
   );
-  await p
-    .locator("[type=file]")
-    .setInputFiles({
-      name: "prueba.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(old)),
-    });
+  await p.locator("[type=file]").setInputFiles({
+    name: "prueba.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(old)),
+  });
   await restored;
   await click("Inicio");
   await wait("$182.500");

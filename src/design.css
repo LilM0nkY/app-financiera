@@ -208,6 +208,30 @@ a,
   font-weight: 600;
 }
 /* Home */
+.greeting {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.dashboard header.spread > div:first-child {
+  min-width: 0;
+}
+.releaseNotice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 5px 4px 5px 16px;
+  background: #162935;
+  color: var(--accent);
+}
+.releaseNotice a {
+  flex: 1;
+  justify-content: flex-start;
+  font-size: 13px;
+}
+.releaseNotice button {
+  color: var(--muted);
+}
 .dashboard header.spread {
   margin: 0 0 19px;
 }

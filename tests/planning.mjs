@@ -41,6 +41,8 @@ try {
     );
   await p.clock.setFixedTime(new Date(2027, 0, 25, 12));
   await p.goto(base);
+  if (!migrate)
+    await p.getByText("Entrar sin configurar", { exact: true }).click();
   await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await click("Agregar");
   await click("Ingreso");

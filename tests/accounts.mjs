@@ -53,6 +53,7 @@ try {
     console.log("Migración v1 a v2 OK");
   } else {
     await page.goto(base);
+    await click("Entrar sin configurar");
     await click("Agregar");
     await click("Ingreso");
     await fill("Monto", "200000");
@@ -98,6 +99,7 @@ try {
   await click("Historial");
   await click("Bicicleta");
   await click("Deshacer pago");
+  await wait("Agregar cuenta o cuotas");
   await click("Inicio");
   await wait("$200.000");
   await page.getByLabel("Ajustes").click();
@@ -149,6 +151,7 @@ try {
   await click("Pagar $15.000");
   await page.locator("select").selectOption("l1");
   await click("Confirmar pago");
+  await wait("Agregar cuenta o cuotas");
   await click("Inicio");
   await wait("−$15.000");
   await wait("$108.000");

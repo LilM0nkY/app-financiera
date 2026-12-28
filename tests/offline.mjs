@@ -15,7 +15,8 @@ try {
   });
   await p.goto("http://127.0.0.1:4175/app-financiera/");
   const click = (s) => p.getByText(s, { exact: true }).first().click();
-  await p.getByText("Hola, Benji").waitFor();
+  await click("Entrar sin configurar");
+  await p.getByText("Hola", { exact: true }).waitFor();
   await p.screenshot({ path: ".qa/home.png" });
   await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await p.context().setOffline(true);
@@ -58,13 +59,11 @@ try {
   await p.getByLabel("Nuevo lugar").fill("Prueba");
   await p.getByLabel("Guardar lugar").click();
   await click("Prueba");
-  await p
-    .locator("[type=file]")
-    .setInputFiles({
-      name: "error.json",
-      mimeType: "application/json",
-      buffer: Buffer.from("{}"),
-    });
+  await p.locator("[type=file]").setInputFiles({
+    name: "error.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
   await p.waitForTimeout(300);
   await click("Inicio");
   await p.getByText("$160.000", { exact: true }).waitFor();
